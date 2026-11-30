@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manual de Identidad Visual · Suite SIAF_PJEV</title>
+  <style>
+    :root {
+      color-scheme: light;
+      /* Tokens oficiales PJEV-UI (_pjev-tokens.css) */
+      --pjev-verde-oscuro: #183125;
+      --pjev-verde-medio: #254a37;
+      --pjev-verde-fluent: #2b6147;
+      --pjev-dorado: #DEAC50;
+      --pjev-dorado-claro: #e5b85c;
+      --pjev-dorado-oscuro: #b88628;
+      --pjev-crema: #F5F0E8;
+      --pjev-blanco: #FFFFFF;
+      --pjev-rojo-vino: #5e111a;
+      --pjev-fondo-institucional: #183125;
+      --pjev-fondo-institucional-hover: #254a37;
+      --pjev-texto-sobre-institucional: #FFFFFF;
+      --pjev-borde: #D4C9B5;
+      --pjev-texto: #1A1A1A;
+      --pjev-texto-muted: #5A5A5A;
+      --pjev-topbar-h: 56px;
+      --pjev-neutral-morado-bg: #FAF5FF;
+      --pjev-neutral-morado-borde: #D8B4FE;
+      --pjev-neutral-morado-text: #7E22CE;
+      --pjev-tabla-hdr: #1B3A2D;
+
+      /* Espaciado */
+      --pjev-space-xs: 4px;
+      --pjev-space-sm: 8px;
+      --pjev-space-md: 16px;
+      --pjev-space-lg: 24px;
+      --pjev-space-xl: 32px;
+      --pjev-space-2xl: 48px;
+    }
+
+    [data-tema="oscuro"] {
+      color-scheme: dark;
+      --pjev-crema: #1e2421;
+      --pjev-blanco: #2a322e;
+      --pjev-texto: #ffffff;
+      --pjev-borde: #4a544f;
+      --pjev-texto-muted: #a3b3aa;
+      --pjev-verde-oscuro: #58c090;
+      --pjev-verde-medio: #3da878;
+      --pjev-rojo-vino: #ff7e7e;
+      --pjev-dorado: #f5c769;
+      --pjev-fondo-institucional: #183125;
+      --pjev-fondo-institucional-hover: #254a37;
+      --pjev-neutral-morado-bg: #3B0764;
+      --pjev-neutral-morado-borde: #7E22CE;
+      --pjev-neutral-morado-text: #D8B4FE;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      background: var(--pjev-crema);
+      color: var(--pjev-texto);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Topbar institucional */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--pjev-topbar-h);
+      background: var(--pjev-fondo-institucional);
+      color: var(--pjev-texto-sobre-institucional);
+      border-bottom: 3px solid var(--pjev-dorado);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .topbar-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    .topbar-sub {
+      font-size: 12px;
+      color: #c5d6cc;
+      border-left: 1px solid rgba(255,255,255,0.22);
+      padding-left: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .top-btn {
+      background: rgba(255,255,255,0.10);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .top-btn:hover { background: rgba(255,255,255,0.18); }
+
+    /* Shell */
+    .layout {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 28px;
+      padding: 28px 24px 64px;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static !important; }
+      .topbar-sub { display: none; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: calc(var(--pjev-topbar-h) + 20px);
+      align-self: start;
+      background: var(--pjev-blanco);
+      border: 1px solid var(--pjev-borde);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .sidebar-hdr {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--pjev-texto-muted);
+      margin-bottom: 10px;
+    }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      color: var(--pjev-texto);
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      transition: background 0.15s;
+    }
+    .nav-list a:hover {
+      background: var(--pjev-crema);
+      color: var(--pjev-verde-oscuro);
+      font-weight: 600;
+    }
+    .nav-num {
+      font-size: 11px;
+      font-family: ui-monospace, Consolas, monospace;
+      color: var(--pjev-texto-muted);
+    }
+
+    /* Main content */
+    main { display: flex; flex-direction: column; gap: 28px; }
+
+    .hero {
+      background: var(--pjev-fondo-institucional);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 32px;
+      border-bottom: 4px solid var(--pjev-dorado);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hero-brand { display: flex; align-items: center; gap: 18px; }
+    .hero h1 { margin: 0; font-size: 26px; font-weight: 700; color: #ffffff; }
+    .hero p { margin: 6px 0 0; font-size: 14px; color: #d3e1d9; max-width: 620px; }
+    .hero-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(222, 172, 80, 0.18);
+      color: #f5d388;
+      border: 1px solid rgba(222, 172, 80, 0.45);
+    }
+
+    section.card-sec {
+      background: var(--pjev-blanco);
+      border: 1px solid var(--pjev-borde);
+      border-radius: 12px;
+      padding: 24px 26px;
+      scroll-margin-top: calc(var(--pjev-topbar-h) + 20px);
+    }
+    .sec-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--pjev-dorado-oscuro);
+      margin-bottom: 4px;
+    }
+    [data-tema="oscuro"] .sec-kicker { color: var(--pjev-dorado); }
+    .sec-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--pjev-verde-oscuro);
+    }
+    .sec-lead {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--pjev-texto-muted);
+    }
+
+    /* Valores */
+    .values-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .val-box {
+      border: 1px solid var(--pjev-borde);
+      background: var(--pjev-crema);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .val-box h3 { margin: 0 0 4px; font-size: 14px; color: var(--pjev-verde-oscuro); }
+    .val-box p { margin: 0; font-size: 12.5px; color: var(--pjev-texto-muted); }
+
+    /* Swatches */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .swatch-card {
+      border: 1px solid var(--pjev-borde);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--pjev-blanco);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .swatch-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--pjev-verde-oscuro);
+    }
+    .swatch-color {
+      height: 64px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 8px 10px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .swatch-body { padding: 10px 12px; }
+    .swatch-name { font-size: 13px; font-weight: 700; color: var(--pjev-texto); }
+    .swatch-var {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: var(--pjev-verde-medio);
+      margin-top: 2px;
+    }
+    .swatch-use { font-size: 11.5px; color: var(--pjev-texto-muted); margin-top: 4px; }
+
+    /* Tablas */
+    table.doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 10px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--pjev-borde);
+    }
+    table.doc-table thead th {
+      background: var(--pjev-tabla-hdr);
+      color: #ffffff;
+      text-align: left;
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    table.doc-table td {
+      padding: 8px 12px;
+      border-top: 1px solid var(--pjev-borde);
+      vertical-align: middle;
+    }
+    code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      background: var(--pjev-crema);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--pjev-verde-oscuro);
+    }
+
+    /* Icon grids */
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .icon-card {
+      border: 1px solid var(--pjev-borde);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--pjev-blanco);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .icon-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(24, 49, 37, 0.10);
+    }
+    .icon-stage {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      background: var(--pjev-crema);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-card h3 { margin: 0; font-size: 14px; color: var(--pjev-verde-oscuro); }
+    .icon-card p { margin: 2px 0 7px; font-size: 12px; color: var(--pjev-texto-muted); }
+    .dl-link {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: var(--pjev-verde-oscuro);
+      background: var(--pjev-crema);
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      border: 1px solid var(--pjev-borde);
+    }
+    .dl-link:hover { border-color: var(--pjev-verde-oscuro); }
+
+    /* Tipografía muestras */
+    .type-row {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr) 170px;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--pjev-borde);
+    }
+    .type-row:last-child { border-bottom: none; }
+    @media (max-width: 700px) {
+      .type-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+
+    /* Botones PJEV-UI reales */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .siaf-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .siaf-btn-primary {
+      background: var(--pjev-fondo-institucional);
+      color: #ffffff;
+      border-color: var(--pjev-fondo-institucional);
+    }
+    .siaf-btn-secondary {
+      background: var(--pjev-blanco);
+      color: var(--pjev-verde-oscuro);
+      border-color: var(--pjev-verde-oscuro);
+    }
+    .siaf-btn-danger {
+      background: var(--pjev-blanco);
+      color: var(--pjev-rojo-vino);
+      border-color: var(--pjev-rojo-vino);
+    }
+    .siaf-btn-ghost {
+      background: transparent;
+      color: var(--pjev-texto-muted);
+      border-color: var(--pjev-borde);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .b-ok { background: #e6f4ec; color: #165b36; border-color: #a9dec0; }
+    .b-warn { background: #fef6e4; color: #8a5a00; border-color: #f3d08a; }
+    .b-err { background: #fdeaec; color: #7f1d28; border-color: #f1b2b9; }
+    .b-mor { background: var(--pjev-neutral-morado-bg); color: var(--pjev-neutral-morado-text); border-color: var(--pjev-neutral-morado-borde); }
+
+    /* Do / Don't */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 700px) { .rules-grid { grid-template-columns: 1fr; } }
+    .rule-box {
+      border-radius: 10px;
+      padding: 16px;
+      border: 1px solid var(--pjev-borde);
+    }
+    .rule-do { border-left: 4px solid #1f7a4c; background: var(--pjev-crema); }
+    .rule-dont { border-left: 4px solid #8c1d28; background: var(--pjev-crema); }
+    .rule-box h3 { margin: 0 0 8px; font-size: 14px; }
+    .rule-box ul { margin: 0; padding-left: 18px; font-size: 13px; }
+    .rule-box li { margin-bottom: 5px; }
+
+    /* Toast copiado */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--pjev-fondo-institucional);
+      color: #ffffff;
+      border: 1px solid var(--pjev-dorado);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.18s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media print {
+      .topbar, .sidebar { display: none !important; }
+      .layout { display: block; padding: 0; }
+      body { background: #ffffff; }
+      section.card-sec { break-inside: avoid; border: 1px solid #ccc; margin-bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <img src="./siaf-pjev-suite.svg" alt="Suite SIAF_PJEV" width="32" height="32" />
+      <span class="topbar-title">Suite SIAF_PJEV</span>
+      <span class="topbar-sub">Manual de Identidad Visual e Iconografía Oficial · PJEV-UI</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-theme" type="button" class="top-btn">Cambiar a Modo Oscuro</button>
+      <button type="button" class="top-btn" onclick="window.print()">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-hdr">Contenido</div>
+      <ul class="nav-list">
+        <li><a href="#proposito"><span>Propósito y Valores</span><span class="nav-num">01</span></a></li>
+        <li><a href="#paleta"><span>Paleta y Tokens CSS</span><span class="nav-num">02</span></a></li>
+        <li><a href="#modo-oscuro"><span>Modo Oscuro</span><span class="nav-num">03</span></a></li>
+        <li><a href="#tipografia"><span>Tipografía y Datos</span><span class="nav-num">04</span></a></li>
+        <li><a href="#espaciado"><span>Espaciado y Layout</span><span class="nav-num">05</span></a></li>
+        <li><a href="#iconos-suite"><span>Iconos de la Suite (9)</span><span class="nav-num">06</span></a></li>
+        <li><a href="#iconos-subsistemas"><span>Subsistemas (4)</span><span class="nav-num">07</span></a></li>
+        <li><a href="#componentes"><span>Botones y Semántica</span><span class="nav-num">08</span></a></li>
+        <li><a href="#reglas"><span>Reglas de Uso</span><span class="nav-num">09</span></a></li>
+      </ul>
+    </aside>
+
+    <main>
+      <!-- Portada -->
+      <section class="hero">
+        <div class="hero-brand">
+          <img src="./siaf-pjev-suite.svg" alt="Suite SIAF_PJEV" width="66" height="66" />
+          <div>
+            <h1>Manual de Identidad Visual · Suite SIAF_PJEV</h1>
+            <p>Guía normativa de diseño, tokens CSS (<code>PJEV-UI</code>), tipografía e iconografía <strong>Fluent / Capas Bitono</strong> para todos los sistemas y módulos del Poder Judicial del Estado de Veracruz.</p>
+            <div class="hero-meta">
+              <span class="pill">Versión 1.0 · Noviembre 2026</span>
+              <span class="pill">Alineado a PJEV-UI (_pjev-tokens.css)</span>
+              <span class="pill">8 Sistemas + 4 Subsistemas</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01 Propósito -->
+      <section id="proposito" class="card-sec">
+        <div class="sec-kicker">Sección 01</div>
+        <h2 class="sec-title">Propósito y Principios de Marca</h2>
+        <p class="sec-lead">La suite <strong>SIAF_PJEV</strong> agrupa ocho sistemas administrativos y fiscales bajo una sola identidad visual coherente, sobria y auditable. Toda interfaz —ya sea interna del SIAF o externa como <strong>Administrador de CFDI</strong>— debe expresar seis atributos institucionales:</p>
+        <div class="values-grid">
+          <div class="val-box">
+            <h3>Confianza</h3>
+            <p>Paleta institucional verde oscuro y dorado del Poder Judicial, sin estridencias ni estilos pasajeros.</p>
+          </div>
+          <div class="val-box">
+            <h3>Confiabilidad</h3>
+            <p>Componentes predecibles (<code>PJEV-UI</code>), estados claros de validación y jerarquía consistente en toda pantalla.</p>
+          </div>
+          <div class="val-box">
+            <h3>Eficiencia</h3>
+            <p>Alto contraste figura-fondo, lectura rápida de montos tabulares y navegación uniforme por subsistemas.</p>
+          </div>
+          <div class="val-box">
+            <h3>Eficacia</h3>
+            <p>Acciones primarias y destructivas diferenciadas inequívocamente para prevenir errores operativos.</p>
+          </div>
+          <div class="val-box">
+            <h3>Honestidad</h3>
+            <p>Diseño transparente: la estructura muestra estados reales (vigente, pendiente, cancelado, bloqueado) sin ocultarlos.</p>
+          </div>
+          <div class="val-box">
+            <h3>Trazabilidad</h3>
+            <p>Un mismo lenguaje de capas e iconografía vincula visualmente presupuestos, contabilidad, pagos, archivos y CFDI.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 Paleta -->
+      <section id="paleta" class="card-sec">
+        <div class="sec-kicker">Sección 02</div>
+        <h2 class="sec-title">Paleta de Colores Oficial y Tokens CSS</h2>
+        <p class="sec-lead">Definida en <code>_pjev-tokens.css</code> de <strong>PJEV-UI</strong>. Haz clic en cualquier tarjeta para copiar su código hexadecimal.</p>
+
+        <div class="swatch-grid">
+          <div class="swatch-card" data-copy="#183125">
+            <div class="swatch-color" style="background:#183125; color:#ffffff;"><span>Marca Principal</span><span>#183125</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Verde Institucional Oscuro</div>
+              <div class="swatch-var">--pjev-verde-oscuro</div>
+              <div class="swatch-use">Topbar, botones primarios, títulos H1/H2 y base de iconos.</div>
+            </div>
+          </div>
+
+          <div class="swatch-card" data-copy="#254a37">
+            <div class="swatch-color" style="background:#254a37; color:#ffffff;"><span>Interacción</span><span>#254a37</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Verde Institucional Medio</div>
+              <div class="swatch-var">--pjev-verde-medio</div>
+              <div class="swatch-use">Hover institucional, degradado de iconos (<code>#2b6147</code>) y enlaces.</div>
+            </div>
+          </div>
+
+          <div class="swatch-card" data-copy="#DEAC50">
+            <div class="swatch-color" style="background:#DEAC50; color:#183125;"><span>Acento Oficial</span><span>#DEAC50</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Dorado PJEV</div>
+              <div class="swatch-var">--pjev-dorado</div>
+              <div class="swatch-use">Filetes institucionales, capa frontal de iconos (<code>#e5b85c</code> → <code>#b88628</code>) y énfasis.</div>
+            </div>
+          </div>
+
+          <div class="swatch-card" data-copy="#F5F0E8">
+            <div class="swatch-color" style="background:#F5F0E8; color:#183125; border-bottom:1px solid #D4C9B5;"><span>Superficie</span><span>#F5F0E8</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Crema Institucional</div>
+              <div class="swatch-var">--pjev-crema</div>
+              <div class="swatch-use">Fondo general de aplicación para reducir fatiga visual frente al blanco puro.</div>
+            </div>
+          </div>
+
+          <div class="swatch-card" data-copy="#FFFFFF">
+            <div class="swatch-color" style="background:#FFFFFF; color:#1A1A1A; border-bottom:1px solid #D4C9B5;"><span>Tarjeta</span><span>#FFFFFF</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Blanco Superficie</div>
+              <div class="swatch-var">--pjev-blanco</div>
+              <div class="swatch-use">Tarjetas, modales, tablas de datos y formularios.</div>
+            </div>
+          </div>
+
+          <div class="swatch-card" data-copy="#D4C9B5">
+            <div class="swatch-color" style="background:#D4C9B5; color:#183125;"><span>Estructura</span><span>#D4C9B5</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Arena / Borde</div>
+              <div class="swatch-var">--pjev-borde</div>
+              <div class="swatch-use">Líneas divisorias, bordes de inputs, tarjetas y tablas.</div>
+            </div>
+          </div>
+
+          <div class="swatch-card" data-copy="#5e111a">
+            <div class="swatch-color" style="background:#5e111a; color:#ffffff;"><span>Destructivo</span><span>#5e111a</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Rojo Vino Institucional</div>
+              <div class="swatch-var">--pjev-rojo-vino</div>
+              <div class="swatch-use">Bajas lógicas, alertas críticas (cancelados, EFOS 69-B) y errores.</div>
+            </div>
+          </div>
+
+          <div class="swatch-card" data-copy="#1B3A2D">
+            <div class="swatch-color" style="background:#1B3A2D; color:#ffffff;"><span>DataGrid</span><span>#1B3A2D</span></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Verde Encabezado Tabla</div>
+              <div class="swatch-var">.estilo_encabezado_tabla</div>
+              <div class="swatch-use">Cabecera estándar de <code>SiafDataGrid</code> y tablas analíticas.</div>
+            </div>
+          </div>
+        </div>
+
+        <table class="doc-table">
+          <thead>
+            <tr><th>Token CSS</th><th>Modo Claro</th><th>Modo Oscuro</th><th>Uso Normativo</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>--pjev-texto</code></td><td><code>#1A1A1A</code></td><td><code>#FFFFFF</code></td><td>Texto principal, valores de celdas y captura.</td></tr>
+            <tr><td><code>--pjev-texto-muted</code></td><td><code>#5A5A5A</code></td><td><code>#A3B3AA</code></td><td>Etiquetas secundarias, fechas, ayudas y metadatos.</td></tr>
+            <tr><td><code>--pjev-fondo-institucional</code></td><td><code>#183125</code></td><td><code>#183125</code></td><td>Barra superior y botón primario (siempre fondo oscuro con texto blanco).</td></tr>
+            <tr><td><code>--pjev-neutral-morado-text</code></td><td><code>#7E22CE</code></td><td><code>#D8B4FE</code></td><td>Chips y badges informativos neutros (sin carga positiva/negativa).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 03 Modo Oscuro -->
+      <section id="modo-oscuro" class="card-sec">
+        <div class="sec-kicker">Sección 03</div>
+        <h2 class="sec-title">Soporte Oficial de Modo Oscuro</h2>
+        <p class="sec-lead">El modo oscuro se activa mediante el atributo <code>data-tema="oscuro"</code> en <code>&lt;html&gt;</code>. Nunca se deben escribir colores fijos en componentes; siempre se usan variables <code>var(--pjev-*)</code>.</p>
+        <p style="margin:0; font-size:13px; color:var(--pjev-texto-muted);">
+          Puedes probar el cambio en vivo con el botón <strong>“Cambiar a Modo Oscuro”</strong> en la barra superior de este manual. En modo oscuro, el fondo cambia de crema (<code>#F5F0E8</code>) a grafito verdoso (<code>#1e2421</code>), las tarjetas a <code>#2a322e</code> y los acentos de texto verde se aclaran a <code>#58c090</code> para conservar contraste WCAG AA.
+        </p>
+      </section>
+
+      <!-- 04 Tipografía -->
+      <section id="tipografia" class="card-sec">
+        <div class="sec-kicker">Sección 04</div>
+        <h2 class="sec-title">Tipografía y Formato de Datos Fiscales</h2>
+        <p class="sec-lead">Familia principal: <strong>Inter</strong> (respaldo: <code>Segoe UI, system-ui, sans-serif</code>). Para folios fiscales (UUID), RFC, claves programáticas y códigos SAT se usa fuente monoespaciada; para importes monetarios se exige alineación derecha con <code>font-variant-numeric: tabular-nums</code>.</p>
+
+        <div class="type-row">
+          <div><code>.pjev-h1</code></div>
+          <div style="font-size:26px; font-weight:700; color:var(--pjev-verde-oscuro);">Bóveda Fiscal CFDI 4.0</div>
+          <div style="font-size:12px; color:var(--pjev-texto-muted);">26 px · Bold 700</div>
+        </div>
+        <div class="type-row">
+          <div><code>.pjev-h2</code></div>
+          <div style="font-size:18px; font-weight:700; color:var(--pjev-verde-oscuro);">Poder Judicial del Estado de Veracruz</div>
+          <div style="font-size:12px; color:var(--pjev-texto-muted);">18 px · Bold 700</div>
+        </div>
+        <div class="type-row">
+          <div><code>.pjev-body</code></div>
+          <div style="font-size:14px;">Comprobante vigente ante el SAT y conciliado contra póliza contable.</div>
+          <div style="font-size:12px; color:var(--pjev-texto-muted);">14 px · Regular 400</div>
+        </div>
+        <div class="type-row">
+          <div><code>.pjev-label</code></div>
+          <div style="font-size:12px; font-weight:600;">EJERCICIO FISCAL · RFC EMISOR</div>
+          <div style="font-size:12px; color:var(--pjev-texto-muted);">12 px · Semibold 600</div>
+        </div>
+        <div class="type-row">
+          <div><code>Monospace / Importes</code></div>
+          <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center;">
+            <code>550E8400-E29B-41D4-A716-446655440000</code>
+            <span style="font-variant-numeric:tabular-nums; font-weight:700;">$1,482,950.40 MXN</span>
+          </div>
+          <div style="font-size:12px; color:var(--pjev-texto-muted);">Consolas / tabular-nums</div>
+        </div>
+      </section>
+
+      <!-- 05 Espaciado -->
+      <section id="espaciado" class="card-sec">
+        <div class="sec-kicker">Sección 05</div>
+        <h2 class="sec-title">Espaciado, Radios y Retícula</h2>
+        <p class="sec-lead">Escala base de <code>4 px</code> definida en <code>_pjev-tokens.css</code> para conservar ritmo visual uniforme en formularios, tarjetas y grids.</p>
+        <table class="doc-table">
+          <thead>
+            <tr><th>Token</th><th>Valor</th><th>Aplicación estándar</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>--pjev-space-xs</code></td><td><code>4px</code></td><td>Separación entre icono y etiqueta o badge.</td></tr>
+            <tr><td><code>--pjev-space-sm</code></td><td><code>8px</code></td><td>Gap entre botones de barra de acciones y controles compactos.</td></tr>
+            <tr><td><code>--pjev-space-md</code></td><td><code>16px</code></td><td>Padding interno de campos, tarjetas compactas y separación de columnas.</td></tr>
+            <tr><td><code>--pjev-space-lg</code></td><td><code>24px</code></td><td>Padding de paneles principales y separación entre secciones.</td></tr>
+            <tr><td><code>--pjev-space-xl</code></td><td><code>32px</code></td><td>Márgenes de encabezados y vistas de portada/login.</td></tr>
+            <tr><td><code>--pjev-topbar-h</code></td><td><code>56px</code></td><td>Altura fija obligatoria de la barra superior institucional.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 06 Iconos Suite -->
+      <section id="iconos-suite" class="card-sec">
+        <div class="sec-kicker">Sección 06</div>
+        <h2 class="sec-title">Iconografía Oficial de la Suite SIAF_PJEV (9 iconos)</h2>
+        <p class="sec-lead">Estilo oficial <strong>Fluent / Capas Bitono</strong>: cada sistema combina una placa base en degradado verde institucional (<code>#183125 → #2b6147</code>) con una capa frontal traslúcida en degradado dorado PJEV (<code>#e5b85c → #b88628</code>) y filete blanco sutil. Se usan exclusivamente en el lanzador de suite, encabezados de sistema, login y favicons.</p>
+
+        <div class="icon-grid">
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./siaf-pjev-suite.svg" alt="Suite SIAF_PJEV" width="52" height="52" /></div>
+            <div><h3>Suite SIAF_PJEV</h3><p>Emblema maestro y lanzador.</p><a class="dl-link" href="./siaf-pjev-suite.svg" download>siaf-pjev-suite.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./contabilidad.svg" alt="Contabilidad" width="52" height="52" /></div>
+            <div><h3>Contabilidad</h3><p>Armonizada CONAC y pólizas.</p><a class="dl-link" href="./contabilidad.svg" download>contabilidad.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./presupuesto.svg" alt="Presupuesto" width="52" height="52" /></div>
+            <div><h3>Presupuesto</h3><p>Egresos, reservas y PbR.</p><a class="dl-link" href="./presupuesto.svg" download>presupuesto.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./tesoreria-cxp.svg" alt="Tesorería (CxP)" width="52" height="52" /></div>
+            <div><h3>Tesorería (CxP)</h3><p>Cuentas por pagar y bancos.</p><a class="dl-link" href="./tesoreria-cxp.svg" download>tesoreria-cxp.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./caja-ingresos.svg" alt="Caja (Ingresos)" width="52" height="52" /></div>
+            <div><h3>Caja (Ingresos)</h3><p>Recaudación e ingresos propios.</p><a class="dl-link" href="./caja-ingresos.svg" download>caja-ingresos.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./materiales.svg" alt="Materiales" width="52" height="52" /></div>
+            <div><h3>Materiales</h3><p>Adquisiciones y almacén.</p><a class="dl-link" href="./materiales.svg" download>materiales.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./humanos.svg" alt="Humanos" width="52" height="52" /></div>
+            <div><h3>Humanos</h3><p>Personal, plantillas y nómina.</p><a class="dl-link" href="./humanos.svg" download>humanos.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./control-archivos.svg" alt="Control de Archivos" width="52" height="52" /></div>
+            <div><h3>Control de Archivos</h3><p>Expediente y archivo digital.</p><a class="dl-link" href="./control-archivos.svg" download>control-archivos.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./administrador-cfdi.svg" alt="Administrador de CFDI" width="52" height="52" /></div>
+            <div><h3>Administrador de CFDI</h3><p>Bóveda XML/PDF, SAT y DIOT.</p><a class="dl-link" href="./administrador-cfdi.svg" download>administrador-cfdi.svg</a></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 07 Iconos Subsistemas -->
+      <section id="iconos-subsistemas" class="card-sec">
+        <div class="sec-kicker">Sección 07</div>
+        <h2 class="sec-title">Iconografía de Subsistemas Estándar (4 iconos)</h2>
+        <p class="sec-lead">Todo sistema de la suite organiza sus módulos internos en hasta cuatro subsistemas homologados. Para acciones dentro de tablas y botones (<code>16 px – 20 px</code>) se continúa utilizando <code>SiafIcon</code> (Lucide).</p>
+
+        <div class="icon-grid">
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./subsistemas/catalogos.svg" alt="Catálogos" width="52" height="52" /></div>
+            <div><h3>Catálogos</h3><p>Maestros, padrones y parámetros.</p><a class="dl-link" href="./subsistemas/catalogos.svg" download>subsistemas/catalogos.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./subsistemas/registros.svg" alt="Registros" width="52" height="52" /></div>
+            <div><h3>Registros</h3><p>Captura, carga documental y bóveda.</p><a class="dl-link" href="./subsistemas/registros.svg" download>subsistemas/registros.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./subsistemas/procesos.svg" alt="Procesos" width="52" height="52" /></div>
+            <div><h3>Procesos</h3><p>Validación, flujos y conciliación.</p><a class="dl-link" href="./subsistemas/procesos.svg" download>subsistemas/procesos.svg</a></div>
+          </article>
+          <article class="icon-card">
+            <div class="icon-stage"><img src="./subsistemas/informes.svg" alt="Informes" width="52" height="52" /></div>
+            <div><h3>Informes</h3><p>Reportes, auditoría y DIOT.</p><a class="dl-link" href="./subsistemas/informes.svg" download>subsistemas/informes.svg</a></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 08 Componentes -->
+      <section id="componentes" class="card-sec">
+        <div class="sec-kicker">Sección 08</div>
+        <h2 class="sec-title">Jerarquía de Botones y Semántica de Estados</h2>
+        <p class="sec-lead">Alineada directamente a <code>SiafButton</code> y <code>SiafBadge</code> de <strong>PJEV-UI</strong>.</p>
+        <div class="btn-row" style="margin-bottom:16px;">
+          <button type="button" class="siaf-btn siaf-btn-primary">Acción Principal</button>
+          <button type="button" class="siaf-btn siaf-btn-secondary">Acción Secundaria</button>
+          <button type="button" class="siaf-btn siaf-btn-danger">Baja / Rechazar</button>
+          <button type="button" class="siaf-btn siaf-btn-ghost">Cancelar / Limpiar</button>
+        </div>
+        <div class="btn-row">
+          <span class="badge b-ok">VIGENTE / LIQUIDADO</span>
+          <span class="badge b-warn">PENDIENTE REP / EN REVISIÓN</span>
+          <span class="badge b-err">CANCELADO / EFOS 69-B / EN PROCESO</span>
+          <span class="badge b-mor">INFORMATIVO / REFERENCIA</span>
+        </div>
+      </section>
+
+      <!-- 09 Reglas -->
+      <section id="reglas" class="card-sec">
+        <div class="sec-kicker">Sección 09</div>
+        <h2 class="sec-title">Reglas Obligatorias de Uso</h2>
+        <div class="rules-grid">
+          <div class="rule-box rule-do">
+            <h3>Sí hacer</h3>
+            <ul>
+              <li>Usar exclusivamente tokens <code>var(--pjev-*)</code> y componentes de <code>PJEV-UI</code>.</li>
+              <li>Mostrar los iconos <strong>Fluent Bitono</strong> a partir de <code>24 px</code> (óptimo: <code>32–64 px</code>).</li>
+              <li>Mantener un solo botón <code>primary</code> por vista o modal para señalar la acción principal.</li>
+              <li>Usar <code>tabular-nums</code> en columnas monetarias y monoespaciado en UUID/RFC.</li>
+            </ul>
+          </div>
+          <div class="rule-box rule-dont">
+            <h3>Evitar</h3>
+            <ul>
+              <li>No alterar los degradados verde/dorado de los SVG ni introducir colores ajenos a la paleta.</li>
+              <li>No usar emojis como iconos de sistema o módulo en producción.</li>
+              <li>No mezclar más de un estilo de ícono en el mismo nivel jerárquico (Suite vs. UI interna).</li>
+              <li>No fijar colores hexadecimales crudos en componentes que deban soportar Modo Oscuro.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast">Copiado al portapapeles</div>
+
+  <script>
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-tema') === 'oscuro';
+      if (isDark) {
+        html.removeAttribute('data-tema');
+        btnTheme.textContent = 'Cambiar a Modo Oscuro';
+      } else {
+        html.setAttribute('data-tema', 'oscuro');
+        btnTheme.textContent = 'Cambiar a Modo Claro';
+      }
+    });
+
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    document.querySelectorAll('.swatch-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const val = card.getAttribute('data-copy');
+        if (navigator.clipboard && val) navigator.clipboard.writeText(val).catch(() => {});
+        showToast(`Color copiado: ${val}`);
+      });
+    });
+  </script>
+</body>
+</html>

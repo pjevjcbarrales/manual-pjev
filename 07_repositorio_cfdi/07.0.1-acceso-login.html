@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.0.1 Acceso y Autenticación (PM-05) — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .mod-header-badges { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .mod-badge { font-size:10px; font-weight:700; padding:3px 10px; border-radius:10px; }
+  .badge-a { background:#e6f4ec; color:#165b36; border:1px solid #a9dec0; }
+  .badge-s { background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; }
+  .badge-w { background:#fef6e4; color:#8a5a00; border:1px solid #f3d08a; }
+  .method { font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; font-family:var(--font-mono); }
+  .method.get { background:#e8f5e9; color:#1b5e20; }
+  .method.post { background:#e3f2fd; color:#0d47a1; }
+  .wf-tabs, .sp-tabs { display:flex; gap:6px; border-bottom:2px solid var(--pjev-borde); margin-bottom:14px; flex-wrap:wrap; }
+  .wf-tab, .sp-tab { padding:7px 14px; border:none; background:transparent; cursor:pointer; color:var(--pjev-texto-muted); font-size:12px; font-weight:700; border-bottom:2px solid transparent; margin-bottom:-2px; }
+  .wf-tab.active, .sp-tab.active { color:var(--pjev-verde-oscuro); border-bottom-color:var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display:none; }
+  .wf-panel.active, .sp-panel.active { display:block; }
+  .wf-box { border:1px solid var(--pjev-borde); border-radius:8px; overflow:hidden; background:var(--pjev-blanco); margin-bottom:16px; }
+  .wf-bar { background:var(--pjev-blanco); border-bottom:1px solid var(--pjev-borde); padding:8px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .wf-bar-label { font-size:11px; font-weight:700; color:var(--pjev-verde-oscuro); text-transform:uppercase; }
+  .table-wrapper { overflow:auto; max-inline-size:100%; border-radius:6px; margin-bottom:14px; }
+  .table-wrapper table { border-collapse:separate; border-spacing:0; width:100%; }
+  .pm05-bg { background:var(--pjev-crema); padding:28px 16px; display:flex; justify-content:center; }
+  .pm05-card { background:var(--pjev-blanco); border:1px solid var(--pjev-borde); border-radius:8px; box-shadow:0 4px 24px rgba(0,0,0,0.08); padding:30px 32px; width:100%; max-width:400px; }
+</style>
+</head>
+<body>
+
+<div style="position:fixed; top:20px; right:45px; display:flex; gap:8px; z-index:9999;">
+  <a href="../identidad/index.html" style="padding:6px 12px; font-size:11px; font-weight:700; text-decoration:none; border:1px solid var(--pjev-borde); border-radius:6px; background:#fff; color:var(--pjev-verde-oscuro);">Identidad Visual</a>
+  <button style="padding:6px 12px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid var(--pjev-borde); border-radius:6px; background:#fff; color:var(--pjev-verde-oscuro);" onclick="window.print()">Imprimir</button>
+</div>
+
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.0 · Acceso y General</span> ›
+    <span>07.0.1 Acceso y Autenticación (PM-05)</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:16px;">
+    <img src="../identidad/administrador-cfdi.svg" width="56" height="56" alt="Administrador de CFDI" />
+    <div>
+      <div class="elem-id">07.0.1 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Acceso y Autenticación Institucional (PM-05)</h1>
+      <p class="elem-desc">Pantalla exclusiva de inicio de sesión del sistema externo <strong>Administrador de CFDI</strong> (<em>Sistema SIAF</em>) bajo patrón oficial <strong>UI_PJEV PM-05</strong>, con selección de ejercicio fiscal, control de intentos fallidos, bloqueo preventivo y cambio obligatorio de contraseña temporal.</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge badge-a">DOC-08 Estricto (12 secciones)</span>
+        <span class="mod-badge badge-s">UI_PJEV · PM-05</span>
+        <span class="mod-badge badge-w">Ruta: /cfdi_pjev/login</span>
+        <span class="mod-badge badge-a">Estado: Modo A — existe en código</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCION GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>Proporciona el único punto de autenticación institucional del sistema <strong>Administrador de CFDI</strong> (<code>/cfdi_pjev/login</code>), separado completamente del Panel Principal (<code>07.0.2</code>) y de la Configuración Inicial (<code>07.0.3</code>). Valida las credenciales contra <code>nav.usuarios</code>, fija el contexto de <strong>Ejercicio Fiscal</strong> en la sesión JWT, aplica bloqueo automático tras <strong>5 intentos fallidos consecutivos</strong> y exige cambio inmediato de contraseña cuando la cuenta tiene bandera <code>usu_cambio_pass_obligatorio = 1</code>.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>Estándar UI_PJEV</td><td>Patrón PM-05 · Login Institucional</td><td>Escudo PJEV arriba, línea dorada, ícono <code>administrador-cfdi.svg</code> + título y subtítulo <em>Sistema SIAF</em>, selector de ejercicio fiscal, campo usuario y contraseña con alternancia accesible (<code>aria-pressed</code>).</td></tr>
+          <tr><td>Seguridad Institucional SIAF-PJEV</td><td>Control de Acceso y Bitácora</td><td>Hash criptográfico Argon2/bcrypt, tokens JWT de corta duración + Refresh Token rotativo, bloqueo a los 5 intentos y registro inmutable en <code>auditoria.bitacora_auditoria</code>.</td></tr>
+          <tr><td>Estándares DOC-02 / DOC-03 / DOC-04</td><td>Nomenclatura, SPs y REST</td><td>Prefijos estrictos <code>usu_*</code> / <code>eje_*</code>, <code>estatus_registro SMALLINT</code> (1/0), códigos de respuesta <code>0 / -1 / -2</code> y contratos DTO validados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Usuario No Autenticado (Público)</strong></td><td>Consultar ejercicios fiscales activos y enviar credenciales en <code>/cfdi_pjev/login</code>.</td><td>Rate-limit estricto por IP/login; mensajes de error genéricos para no filtrar existencia de cuentas.</td></tr>
+          <tr><td><strong>Todos los Roles Autenticados (Niveles 1–4)</strong></td><td>Cambiar su propia contraseña (obligatorio en primer ingreso temporal), renovar token y cerrar sesión.</td><td>No puede desbloquear su propia cuenta; requiere Superadministrador (<code>07.0.3</code>) o Admin de Usuarios (<code>07.1.2</code>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (<code>nav.usuarios</code> y <code>config.catalogo_ejercicios</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Refleja exactamente el contrato vigente en <code>packages/database/prisma/schema.prisma</code> (<code>Usuario</code> y <code>CatalogoEjercicio</code>) bajo nomenclatura DOC-02 (prefijos <code>usu_*</code> y <code>eje_*</code> + 5 columnas de auditoría).</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Tabla / Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>nav.usuarios.usu_id</code> <span class="badge-req">REQ</span></td><td><code>INT PK</code></td><td><code>SERIAL PRIMARY KEY</code></td><td>Identificador único del usuario institucional.</td></tr>
+          <tr><td><code>nav.usuarios.usu_login</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL UNIQUE</code></td><td>Clave de acceso en minúsculas.</td></tr>
+          <tr><td><code>nav.usuarios.usu_password_hash</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(255)</code></td><td><code>NOT NULL</code></td><td>Hash criptográfico de la contraseña (nunca se devuelve por API).</td></tr>
+          <tr><td><code>nav.usuarios.usu_nombre_completo</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(150)</code></td><td><code>NOT NULL</code></td><td>Nombre completo mostrado en el Topbar y bienvenida del Panel.</td></tr>
+          <tr><td><code>nav.usuarios.usu_rol_id</code> <span class="badge-req">REQ</span></td><td><code>INT FK</code></td><td><code>NOT NULL REFERENCES nav.roles(rol_id)</code></td><td>Rol institucional asignado (Nivel 1 Superadmin a Nivel 4 Auditor).</td></tr>
+          <tr><td><code>nav.usuarios.usu_email</code></td><td><code>VARCHAR(150)</code></td><td><code>UNIQUE NULL</code></td><td>Correo institucional del usuario.</td></tr>
+          <tr><td><code>nav.usuarios.usu_refresh_token</code></td><td><code>VARCHAR(500)</code></td><td><code>NULL</code></td><td>Hash del refresh token activo (se limpia al hacer logout).</td></tr>
+          <tr><td><code>nav.usuarios.usu_ultimo_acceso</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fecha y hora del último inicio de sesión exitoso.</td></tr>
+          <tr><td><code>nav.usuarios.usu_intentos_fallidos</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 0</code></td><td>Contador consecutivo de fallos; al llegar a 5 activa bloqueo.</td></tr>
+          <tr><td><code>nav.usuarios.usu_bloqueado</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 0 CHECK (IN (0, 1))</code></td><td><code>1</code> = Cuenta bloqueada; <code>0</code> = Habilitada.</td></tr>
+          <tr><td><code>nav.usuarios.usu_cambio_pass_obligatorio</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 0 CHECK (IN (0, 1))</code></td><td><code>1</code> = Exige cambio inmediato de contraseña al iniciar sesión.</td></tr>
+          <tr><td><code>config.catalogo_ejercicios.eje_anio</code> <span class="badge-req">REQ</span></td><td><code>INT</code></td><td><code>NOT NULL UNIQUE</code></td><td>Ejercicio fiscal seleccionable en el combo del Login (ej. 2026).</td></tr>
+          <tr><td><code>estatus_registro</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>DEFAULT 1 CHECK (IN (0, 1))</code></td><td>Vigencia obligatoria DOC-02: <code>1</code> activo, <code>0</code> baja lógica.</td></tr>
+          <tr><td><code>usuario_c / fecha_c / usuario_m / fecha_m</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20) / TIMESTAMPTZ</code></td><td><code>Obligatorias DOC-02</code></td><td>Columnas torales de auditoría de creación y modificación.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('auth', this)">5.1 nav.fn_leer_usuario_login</button>
+      <button class="sp-tab" onclick="showSP('fallo', this)">5.2 nav.fn_registrar_resultado_login</button>
+      <button class="sp-tab" onclick="showSP('pass', this)">5.3 nav.fn_abc_cambiar_password</button>
+    </div>
+
+    <div id="sp-auth" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_usu_login</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td>Login ingresado en el formulario PM-05 (normalizado a minúsculas).</td></tr>
+            <tr><td><code>p_ejercicio</code> <span class="badge-req">REQ</span></td><td><code>INT</code></td><td>Ejercicio fiscal seleccionado en el combo del Login.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION nav.fn_leer_usuario_login(
+  p_usu_login VARCHAR(20),
+  p_ejercicio INT
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_usu jsonb;
+  v_eje RECORD;
+BEGIN
+  SELECT eje_id, eje_anio, eje_abierto INTO v_eje
+  FROM config.catalogo_ejercicios
+  WHERE eje_anio = p_ejercicio AND estatus_registro = 1;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'El ejercicio fiscal seleccionado no existe o está inactivo.', 'data', NULL);
+  END IF;
+
+  SELECT jsonb_build_object(
+    'usu_id', u.usu_id,
+    'usu_login', u.usu_login,
+    'usu_password_hash', u.usu_password_hash,
+    'usu_nombre_completo', u.usu_nombre_completo,
+    'usu_rol_id', u.usu_rol_id,
+    'rol_nombre', r.rol_nombre,
+    'rol_nivel', r.rol_nivel,
+    'usu_email', u.usu_email,
+    'usu_intentos_fallidos', u.usu_intentos_fallidos,
+    'usu_bloqueado', u.usu_bloqueado,
+    'usu_cambio_pass_obligatorio', COALESCE(u.usu_cambio_pass_obligatorio, 0),
+    'ejercicio', v_eje.eje_anio,
+    'ejercicio_abierto', v_eje.eje_abierto
+  ) INTO v_usu
+  FROM nav.usuarios u
+  INNER JOIN nav.roles r ON r.rol_id = u.usu_rol_id
+  WHERE LOWER(u.usu_login) = LOWER(TRIM(p_usu_login))
+    AND u.estatus_registro = 1;
+
+  IF v_usu IS NULL THEN
+    RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Credenciales inválidas.', 'data', NULL);
+  END IF;
+
+  RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Usuario localizado.', 'data', v_usu);
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-fallo" class="sp-panel">
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION nav.fn_registrar_resultado_login(
+  p_usu_id      INT,
+  p_usu_login   VARCHAR(20),
+  p_exitoso     SMALLINT,      -- 1 = Login OK, 0 = Password incorrecto
+  p_ip          VARCHAR(45),
+  p_refresh_tok VARCHAR(500) DEFAULT NULL
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_intentos SMALLINT;
+BEGIN
+  IF p_exitoso = 1 THEN
+    UPDATE nav.usuarios
+    SET usu_intentos_fallidos = 0,
+        usu_ultimo_acceso = clock_timestamp(),
+        usu_refresh_token = p_refresh_tok,
+        usuario_m = p_usu_login,
+        fecha_m = clock_timestamp()
+    WHERE usu_id = p_usu_id;
+
+    INSERT INTO auditoria.bitacora_auditoria (bit_tabla, bit_accion, bit_usuario, bit_ip, bit_modulo, bit_observacion)
+    VALUES ('nav.usuarios', 'LOGIN_OK', p_usu_login, p_ip, 'CFDI_AUTH', 'Acceso concedido');
+
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Acceso registrado.', 'data', jsonb_build_object('usu_id', p_usu_id));
+  ELSE
+    UPDATE nav.usuarios
+    SET usu_intentos_fallidos = COALESCE(usu_intentos_fallidos, 0) + 1,
+        usu_bloqueado = CASE WHEN COALESCE(usu_intentos_fallidos, 0) + 1 >= 5 THEN 1 ELSE usu_bloqueado END,
+        usuario_m = p_usu_login,
+        fecha_m = clock_timestamp()
+    WHERE usu_id = p_usu_id
+    RETURNING usu_intentos_fallidos INTO v_intentos;
+
+    INSERT INTO auditoria.bitacora_auditoria (bit_tabla, bit_accion, bit_usuario, bit_ip, bit_modulo, bit_observacion)
+    VALUES ('nav.usuarios', CASE WHEN v_intentos >= 5 THEN 'BLOQUEO' ELSE 'LOGIN_FAIL' END, p_usu_login, p_ip, 'CFDI_AUTH', 'Intento fallido #' || v_intentos);
+
+    RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', CASE WHEN v_intentos >= 5 THEN 'Cuenta bloqueada tras 5 intentos fallidos.' ELSE 'Credenciales inválidas.' END, 'data', jsonb_build_object('intentos', v_intentos));
+  END IF;
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-pass" class="sp-panel">
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION nav.fn_abc_cambiar_password(
+  p_usu_id         INT,
+  p_nuevo_hash     VARCHAR(255),
+  p_usuario_actor  VARCHAR(20),
+  p_ip             VARCHAR(45)
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  UPDATE nav.usuarios
+  SET usu_password_hash = p_nuevo_hash,
+      usu_cambio_pass_obligatorio = 0,
+      usu_refresh_token = NULL,
+      usuario_m = p_usuario_actor,
+      fecha_m = clock_timestamp()
+  WHERE usu_id = p_usu_id AND estatus_registro = 1;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Usuario activo no encontrado.', 'data', NULL);
+  END IF;
+
+  INSERT INTO auditoria.bitacora_auditoria (bit_tabla, bit_accion, bit_usuario, bit_ip, bit_modulo, bit_observacion)
+  VALUES ('nav.usuarios', 'CAMBIO_PASS', p_usuario_actor, p_ip, 'CFDI_AUTH', 'Contraseña actualizada');
+
+  RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Contraseña actualizada correctamente.', 'data', jsonb_build_object('usu_id', p_usu_id));
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Controlador NestJS: <code>apps/backend/src/modules/auth/auth.controller.ts</code> · Traducción HTTP oficial: <code>0 → 200</code>, <code>-1 → 401/403/422</code>, <code>-2 → 500</code>.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>DTO / Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/configuracion/auth/ejercicios</code></td><td>—</td><td>Devuelve lista de ejercicios fiscales activos para el combo del Login (PM-05).</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/api/configuracion/auth/login</code></td><td><code>LoginDto { login, password, ejercicio }</code></td><td>Valida hash, registra evento en bitácora, emite JWT + Refresh Token y redirige a <code>/cfdi_pjev</code> (<code>07.0.2</code>).</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/api/configuracion/auth/refresh</code></td><td><code>RefreshTokenDto { refreshToken }</code></td><td>Renueva el access token verificando hash en <code>usu_refresh_token</code>.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/api/configuracion/auth/cambiar-password</code></td><td><code>CambiarPasswordDto { passwordActual, passwordNueva }</code></td><td>Invoca <code>nav.fn_abc_cambiar_password</code> (obligatorio si <code>usu_cambio_pass_obligatorio = 1</code>).</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/api/configuracion/auth/logout</code></td><td>—</td><td>Limpia <code>usu_refresh_token</code> y registra evento <code>LOGOUT</code> en bitácora.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MODULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI · PM-05)</div>
+    <ul>
+      <li><strong>Selección de Ejercicio Fiscal:</strong> Carga automática desde <code>GET /api/configuracion/auth/ejercicios</code> seleccionando por defecto el ejercicio activo (<code>2026</code>).</li>
+      <li><strong>Inicio de Sesión Accesible:</strong> Validación client-side y server-side, botón mostrar/ocultar contraseña con atributo <code>aria-pressed</code>, estado de carga en <code>SiafButton</code> y notificaciones con <code>useSiafToast()</code>.</li>
+      <li><strong>Cambio Obligatorio de Contraseña:</strong> Si el login retorna <code>usu_cambio_pass_obligatorio = 1</code>, se abre <code>SiafModal</code> bloqueante para fijar nueva contraseña robusta antes de permitir navegar al Panel Principal (<code>07.0.2</code>).</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (WIREFRAMES PM-05) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Patrón PM-05)</div>
+    <div class="wf-tabs">
+      <button class="wf-tab active" onclick="showWF('login-ej', this)">PM-05 · Login (Ejemplos)</button>
+      <button class="wf-tab" onclick="showWF('login-var', this)">PM-05 · Login (Variables)</button>
+      <button class="wf-tab" onclick="showWF('cambio-pass', this)">Modal · Cambio Contraseña Obligatorio</button>
+    </div>
+
+    <div id="wf-login-ej" class="wf-panel active">
+      <div class="wf-box">
+        <div class="wf-bar">
+          <span class="wf-bar-label">PM-05 · Login Institucional (/cfdi_pjev/login)</span>
+          <span style="font-size:11px; color:var(--pjev-texto-muted);">Escudo PJEV arriba · Icono a un lado · Sistema SIAF en cursiva</span>
+        </div>
+        <div class="pm05-bg">
+          <div class="pm05-card">
+            <div style="text-align:center; margin-bottom:22px;">
+              <img src="../identidad/logo-pjev.png" alt="PJEV" width="104" height="104" style="object-fit:contain; display:block; margin:0 auto;" />
+              <div style="width:58px; height:2px; background:var(--pjev-dorado); margin:12px auto;"></div>
+              <div style="display:inline-flex; align-items:center; gap:10px; text-align:left;">
+                <img src="../identidad/administrador-cfdi.svg" width="42" height="42" alt="CFDI" />
+                <div>
+                  <div style="font-size:17px; font-weight:700; color:var(--pjev-verde-oscuro); line-height:1.15;">Administrador de CFDI</div>
+                  <div style="font-size:13px; font-style:italic; color:var(--pjev-texto-muted);">Sistema SIAF</div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-bottom:12px;"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Ejercicio fiscal</label><select class="siaf-input" style="width:100%;"><option>2026 (Activo)</option><option>2025 (Cerrado)</option></select></div>
+            <div style="margin-bottom:12px;"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Usuario</label><input class="siaf-input" style="width:100%;" value="jcbarradas" /></div>
+            <div style="margin-bottom:18px;"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Contraseña</label><input type="password" class="siaf-input" style="width:100%;" value="••••••••••••" /></div>
+            <button type="button" class="siaf-btn siaf-btn-primary" style="width:100%;">Iniciar sesión</button>
+            <p style="text-align:center; font-size:11px; color:var(--pjev-texto-muted); margin:18px 0 0;">CFDI-PJEV v1.0 · Poder Judicial del Estado de Veracruz · 2026</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="wf-login-var" class="wf-panel">
+      <div class="wf-box">
+        <div class="wf-bar"><span class="wf-bar-label">PM-05 · Mapeo de Variables (LoginDto)</span><span style="font-size:11px; color:var(--pjev-texto-muted);">POST /api/configuracion/auth/login</span></div>
+        <div class="pm05-bg">
+          <div class="pm05-card">
+            <div style="text-align:center; margin-bottom:18px; font-size:12px; font-weight:700; color:var(--pjev-verde-oscuro);">[logo-pjev.png] + [administrador-cfdi.svg]</div>
+            <div style="margin-bottom:12px;"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Ejercicio fiscal *</label><input class="siaf-input" style="width:100%; font-family:monospace;" value="{@p_ejercicio} (config.catalogo_ejercicios.eje_anio)" readonly /></div>
+            <div style="margin-bottom:12px;"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Usuario *</label><input class="siaf-input" style="width:100%; font-family:monospace;" value="{@p_usu_login} (nav.usuarios.usu_login)" readonly /></div>
+            <div style="margin-bottom:18px;"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Contraseña *</label><input class="siaf-input" style="width:100%; font-family:monospace;" value="{@p_password} → Argon2/bcrypt verify" readonly /></div>
+            <button type="button" class="siaf-btn siaf-btn-primary" style="width:100%;">POST /api/configuracion/auth/login</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="wf-cambio-pass" class="wf-panel">
+      <div class="wf-box">
+        <div class="wf-bar"><span class="wf-bar-label">SiafModal · Cambio de Contraseña Obligatorio (usu_cambio_pass_obligatorio = 1)</span><span>UI_PJEV · FM-03</span></div>
+        <div style="padding:20px; background:var(--pjev-crema);">
+          <div style="max-width:460px; margin:0 auto; background:#fff; border:1px solid var(--pjev-borde); border-radius:8px; overflow:hidden;">
+            <div style="background:var(--pjev-verde-oscuro); color:#fff; padding:12px 16px; font-weight:700; font-size:13px;">Actualización obligatoria de contraseña</div>
+            <div style="padding:16px;">
+              <p style="font-size:12px; color:var(--pjev-texto-muted); margin-top:0;">Tu cuenta ingresó con contraseña temporal. Define una contraseña personal (mínimo 10 caracteres, mayúsculas, minúsculas y números).</p>
+              <div style="margin-bottom:10px;"><label style="display:block; font-size:11.5px; font-weight:600;">Contraseña actual *</label><input type="password" class="siaf-input" style="width:100%;" value="••••••••" /></div>
+              <div style="margin-bottom:10px;"><label style="display:block; font-size:11.5px; font-weight:600;">Nueva contraseña *</label><input type="password" class="siaf-input" style="width:100%;" value="••••••••••••" /></div>
+              <div style="margin-bottom:14px;"><label style="display:block; font-size:11.5px; font-weight:600;">Confirmar nueva contraseña *</label><input type="password" class="siaf-input" style="width:100%;" value="••••••••••••" /></div>
+              <button type="button" class="siaf-btn siaf-btn-primary" style="width:100%;">Actualizar contraseña y entrar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRITICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-AUTH-01</code></td><td>Al acumular 5 intentos fallidos consecutivos, fijar <code>usu_bloqueado = 1</code> y registrar evento <code>BLOQUEO</code>.</td><td>Previene ataques de fuerza bruta.</td><td>PostgreSQL (<code>fn_registrar_resultado_login</code>)</td></tr>
+          <tr><td><code>RN-AUTH-02</code></td><td>El mensaje de error ante usuario inexistente o contraseña errónea debe ser idéntico (<em>"Credenciales inválidas"</em>).</td><td>Evita enumeración de usuarios institucionales.</td><td>Backend + PostgreSQL</td></tr>
+          <tr><td><code>RN-AUTH-03</code></td><td>Si <code>usu_cambio_pass_obligatorio = 1</code>, impedir acceso a rutas operativas hasta completar cambio de contraseña.</td><td>Elimina permanencia de contraseñas temporales.</td><td>Backend (Guard) + Frontend</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACION -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración</div>
+    <p>Al autenticar exitosamente, el JWT incluye <code>usu_id</code>, <code>usu_login</code>, <code>rol_nivel</code> y <code>ejercicio</code>, redirigiendo automáticamente a <a href="07.0.2-panel-principal.html"><strong>07.0.2 · Panel Principal (PM-01)</strong></a>. Toda incidencia de acceso queda auditada en <code>auditoria.bitacora_auditoria</code>.</p>
+  </div>
+
+  <!-- 11. AFECTACION CONTABLE -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <p><strong>NO APLICA.</strong> Módulo exclusivo de seguridad, autenticación y control de sesiones.</p>
+  </div>
+
+  <!-- 12. ANEXOS DE IMPRESION -->
+  <div id="module-flowchart" class="doc-section" style="display:none;">
+    <div class="section-title"><span class="section-num">A1</span> Flujo de Autenticación</div>
+    <p>Login (PM-05) → Selección de ejercicio → Validación credenciales → Control 5 intentos → Cambio temporal (si aplica) → JWT + Redirección a Panel Principal (07.0.2).</p>
+  </div>
+  <div id="module-process-table" class="doc-section" style="display:none;">
+    <div class="section-title"><span class="section-num">A2</span> Eventos de Minería de Procesos</div>
+    <p><code>LOGIN_OK</code>, <code>LOGIN_FAIL</code>, <code>BLOQUEO</code>, <code>CAMBIO_PASS</code>, <code>LOGOUT</code>.</p>
+  </div>
+</div>
+
+<script>
+function showSP(id, btn) {
+  document.querySelectorAll('.sp-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sp-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('sp-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+function showWF(id, btn) {
+  document.querySelectorAll('.wf-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.wf-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('wf-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

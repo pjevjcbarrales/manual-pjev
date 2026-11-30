@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.2.2 Árbol de Relaciones UUID — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); }
+  .method.get { background: #e8f5e9; color: #1b5e20; }
+  .method.post { background: #e3f2fd; color: #0d47a1; }
+  .method.put { background: #fff3e0; color: #e65100; }
+  .method.delete { background: #fdecea; color: #991b1b; }
+  .wireframe-tabs, .sp-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--pjev-borde); padding-bottom: 8px; }
+  .wf-tab, .sp-tab { padding: 6px 14px; font-size: 11.5px; font-weight: 600; border-radius: 5px; border: 1px solid var(--pjev-borde); background: var(--pjev-blanco); cursor: pointer; color: var(--pjev-texto-muted); }
+  .wf-tab.active, .sp-tab.active { background: var(--pjev-verde-oscuro); color: #fff; border-color: var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display: none; }
+  .wf-panel.active, .sp-panel.active { display: block; }
+  .wf-box { border: 1px solid var(--pjev-borde); border-radius: 8px; overflow: hidden; background: var(--pjev-blanco); margin-bottom: 14px; }
+  .wf-bar { background: var(--pjev-blanco); border-bottom: 1px solid var(--pjev-borde); padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--pjev-verde-oscuro); text-transform: uppercase; }
+  .wf-svg-area { background: #f9f9f9; padding: 14px; overflow-x: auto; }
+  .table-wrapper { overflow: auto; max-inline-size: 100%; border-radius: 6px; margin-bottom: 14px; }
+  .table-wrapper table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  .mod-header-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mod-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #e6f4ec; color: #165b36; border: 1px solid #a9dec0; }
+</style>
+</head>
+<body>
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.2 · Administrador de XML</span> ›
+    <span>07.2.2 Árbol de Relaciones UUID</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:14px;">
+    <img src="../identidad/subsistemas/registros.svg" width="52" height="52" alt="Árbol de Relaciones UUID" />
+    <div>
+      <div class="elem-id">07.2.2 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Árbol de Relaciones UUID</h1>
+      <p class="elem-desc">Gestión de relaciones entre comprobantes SAT: sustituciones (04), notas de crédito (01), débito (02), anticipos (07) y REP 2.0.</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge">Modo B — por desarrollar</span>
+        <span class="mod-badge">Ruta Front: /cfdi_pjev/xml/relaciones</span>
+        <span class="mod-badge">API: /api/v1/cfdi/relaciones</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCIÓN GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>Administra de forma individual y visual las relaciones entre comprobantes sin editar jamás el XML original. Además de detectar automáticamente las relaciones declaradas en los XML (reconciliación), ofrece un modal dividido (Visor XML Solo Lectura a la izquierda + Panel Intuitivo de Decisión a la derecha) para que el usuario revise el comprobante y decida si requiere vincular manualmente una Sustitución (04), Nota de Crédito (01), Nota de Débito (02), Devolución (03), Anticipo (07), REP 2.0 o ninguna acción.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>Anexo 20 RMF / CFDI 4.0</td><td>Nodo CfdiRelacionados</td><td>Control de sustituciones (Motivo 01 + TipoRelacion 04) y egresos (TipoRelacion 01).</td></tr><tr><td>RMF SAT</td><td>Reglas 2.7.1.32 y 2.7.1.34</td><td>Corrección de REPs erróneos mediante sustitución 04 sin duplicar pagos en la factura PPD.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Operador / Admin Fiscal (Niveles 1–3)</strong></td><td>Consultar árboles y ejecutar reconciliación masiva [Relacionar UUIDs].</td><td>Las relaciones provienen del XML timbrado; baja lógica solo en depuración autorizada.</td></tr><tr><td><strong>Tesorería / Auditor (Niveles 3 y 4)</strong></td><td>Consulta de cadenas de sustitución y saldo neto.</td><td>Solo lectura.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (<code>cfdi.comprobante_relacion</code> · Prisma: <code>CfdiComprobanteRelacion</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Tabla nueva bajo nomenclatura estricta DOC-02 (prefijo rel_) con FKs al contrato vigente cfdi.comprobante(cfd_id).</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>rel_id</code> <span class="badge-req">REQ</span></td><td><code>BIGINT PK</code></td><td><code>BIGSERIAL PRIMARY KEY</code></td><td>Identificador único de la relación.</td></tr><tr><td><code>rel_cfdi_origen_id</code> <span class="badge-req">REQ</span></td><td><code>INT FK</code></td><td><code>NOT NULL REFERENCES cfdi.comprobante(cfd_id)</code></td><td>Comprobante que declara la relación (sustituto, nota de crédito o REP).</td></tr><tr><td><code>rel_tipo_relacion_sat</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(5) FK</code></td><td><code>NOT NULL REFERENCES cfdi.cat_tipo_relacion_sat(ctr_clave)</code></td><td>Clave oficial SAT (01..07 / REP20) referenciada al catálogo de consulta 07.3.4 (cfdi.cat_tipo_relacion_sat).</td></tr><tr><td><code>rel_uuid_relacionado</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(36)</code></td><td><code>NOT NULL</code></td><td>Folio fiscal (UUID) del comprobante destino leído del XML.</td></tr><tr><td><code>rel_cfdi_relacionado_id</code></td><td><code>INT FK</code></td><td><code>NULL REFERENCES cfdi.comprobante(cfd_id)</code></td><td>FK resuelta cuando el comprobante destino ya existe en bóveda.</td></tr><tr><td><code>rel_num_parcialidad</code></td><td><code>SMALLINT</code></td><td><code>NULL</code></td><td>Número de parcialidad cuando rel_tipo_relacion_sat = REP20.</td></tr><tr><td><code>rel_importe_aplicado</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(18,2)</code></td><td><code>NOT NULL DEFAULT 0.00</code></td><td>Importe descontado (Nota de Crédito) o pagado (REP 2.0).</td></tr><tr><td><code>rel_resuelta</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 0 CHECK (rel_resuelta IN (0,1))</code></td><td>1 = Ambos XML existen en bóveda; 0 = Falta cargar XML destino.</td></tr><tr><td><code>estatus_registro</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>DEFAULT 1 CHECK (estatus_registro IN (0, 1))</code></td><td>Vigencia del registro: 1 = Activo, 0 = Baja lógica (soft-delete obligatorio DOC-02).</td></tr><tr><td><code>usuario_c</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>Login del usuario autenticado que creó el registro.</td></tr><tr><td><code>fecha_c</code> <span class="badge-req">REQ</span></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL DEFAULT clock_timestamp()</code></td><td>Fecha y hora exacta de creación con zona horaria.</td></tr><tr><td><code>usuario_m</code></td><td><code>VARCHAR(20)</code></td><td><code>NULL</code></td><td>Login del usuario autenticado que realizó la última modificación.</td></tr><tr><td><code>fecha_m</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fecha y hora exacta de la última modificación o baja lógica.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px; background:#f5f0e8; border:1px solid var(--pjev-borde); border-radius:8px; padding:14px 16px;">
+      <strong style="color:var(--pjev-verde-oscuro); font-size:13px;">4.2 Tabla Auxiliar de Metadatos de Búsqueda y Vinculación SGD (<code>cfdi.comprobante_metadato_sgd</code> · prefijo <code>meta_*</code>)</strong>
+      <p style="font-size:12px; color:var(--pjev-texto-muted); margin:6px 0 10px;">Al abrir <strong>Llenar Metadatos SGD</strong>, los datos fiscales de la factura (<code>cfd_rfc_emisor</code>, <code>cfd_serie_folio</code>, <code>cfd_uuid</code>, <code>cfd_subtotal</code> [Monto Bruto], <code>cfd_total_retenciones</code> [Retenciones] y <code>cfd_total</code> [Monto Neto]) vienen <strong>prellenados automáticamente desde la descarga y son NO NEGOCIABLES (solo lectura)</strong>. El usuario únicamente captura la clasificación operativa para búsqueda y vinculación posterior con el <strong>SGD (Gestión Documental)</strong>:</p>
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td><code>meta_id</code> <span class="badge-req">REQ</span></td><td><code>INT PK</code></td><td><code>SERIAL PRIMARY KEY</code></td><td>Identificador único de metadatos SGD.</td></tr>
+            <tr><td><code>meta_cfdi_id</code> <span class="badge-req">REQ</span></td><td><code>INT FK</code></td><td><code>NOT NULL UNIQUE REFERENCES cfdi.comprobante(cfd_id)</code></td><td>Comprobante propietario (relación 1:1 con Bóveda).</td></tr>
+            <tr><td><code>meta_tipo_gasto</code></td><td><code>VARCHAR(80)</code></td><td><code>NULL</code></td><td>Clasificación del gasto (ej. Gasto Corriente, Viáticos, Inversión, Servicios Generales).</td></tr>
+            <tr><td><code>meta_tipo_compra</code></td><td><code>VARCHAR(120)</code></td><td><code>NULL</code></td><td>Modalidad de compra (ej. Adjudicación Directa, Invitación a 3, Licitación, Fondo Revolvente).</td></tr>
+            <tr><td><code>meta_detalle_compra</code></td><td><code>VARCHAR(300)</code></td><td><code>NULL</code></td><td>Detalle operativo breve de la adquisición o servicio para búsqueda rápida.</td></tr>
+            <tr><td><code>meta_unidad_administrativa</code></td><td><code>VARCHAR(150)</code></td><td><code>NULL</code></td><td>Área o unidad administrativa solicitante/receptora.</td></tr>
+            <tr><td><code>meta_expediente_sgd</code></td><td><code>VARCHAR(80)</code></td><td><code>NULL</code></td><td>Clave o folio de expediente para vinculación directa con el SGD (Gestión Documental).</td></tr>
+            <tr><td><code>meta_observaciones</code></td><td><code>VARCHAR(400)</code></td><td><code>NULL</code></td><td>Observaciones de clasificación documental.</td></tr>
+            <tr><td><code>estatus_registro</code> · <code>usuario_c</code> · <code>fecha_c</code> · <code>usuario_m</code> · <code>fecha_m</code></td><td><code>Auditoría DOC-02</code></td><td><code>Obligatorias (1/0, TIMESTAMPTZ)</code></td><td>Las 5 columnas obligatorias de auditoría del estándar SIAF-PJEV.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) y Triggers — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('leer', this)">5.1 LEER (cfdi.fn_leer_comprobante_relacion)</button>
+      <button class="sp-tab" onclick="showSP('abc', this)">5.2 ABC (cfdi.fn_abc_comprobante_relacion)</button>
+    </div>
+
+    <div id="sp-leer" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Comportamiento obligatorio (DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_id</code></td><td><code>BIGINT</code></td><td><code>IS NULL</code> = Listado paginado · <code>&gt; 0</code> = Detalle único · <code>&lt; 0</code> = Objeto nuevo con todos los campos del modelo.</td></tr>
+            <tr><td><code>p_busqueda</code></td><td><code>VARCHAR</code></td><td>Filtro opcional de texto libre (ILIKE).</td></tr>
+            <tr><td><code>p_tipo_relacion_sat</code></td><td><code>VARCHAR(5)</code></td><td>Filtro por clave del catálogo 07.3.4 (01, 02, 03, 04, 05, 06, 07, REP20).</td></tr><tr><td><code>p_solo_pendientes</code></td><td><code>SMALLINT</code></td><td>1 = Mostrar solo relaciones sin resolver (rel_resuelta = 0).</td></tr>
+            <tr><td><code>p_pagina / p_limite</code></td><td><code>INT</code></td><td>Paginación server-side (default página 1, límite 50).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_leer_comprobante_relacion(
+  p_id                   BIGINT DEFAULT NULL,
+  p_busqueda             VARCHAR DEFAULT NULL,
+  p_tipo_relacion_sat    VARCHAR(5) DEFAULT NULL,
+  p_solo_pendientes      SMALLINT DEFAULT NULL,
+  p_pagina               INT DEFAULT 1,
+  p_limite               INT DEFAULT 50
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_data  jsonb;
+  v_total INT := 0;
+BEGIN
+  -- 1. OBJETO NUEVO (p_id &lt; 0) — Devuelve todos los campos del modelo inicializados
+  IF p_id IS NOT NULL AND p_id &lt; 0 THEN
+    RETURN jsonb_build_object(
+      'cod_resultado', 0,
+      'msg_resultado', 'Objeto inicial generado.',
+      'data', jsonb_build_object(
+      'rel_id', 0,
+      'rel_cfdi_origen_id', 0,
+      'rel_tipo_relacion_sat', '',
+      'rel_uuid_relacionado', '',
+      'rel_cfdi_relacionado_id', 0,
+      'rel_num_parcialidad', 0,
+      'rel_importe_aplicado', 0,
+      'rel_resuelta', 0,
+      'estatus_registro', 1
+      )
+    );
+  END IF;
+
+  -- 2. DETALLE (p_id &gt; 0)
+  IF p_id IS NOT NULL AND p_id &gt; 0 THEN
+    SELECT to_jsonb(t) INTO v_data
+    FROM cfdi.comprobante_relacion t
+    WHERE t.rel_id = p_id AND t.estatus_registro = 1;
+
+    IF v_data IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro no encontrado.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Detalle consultado correctamente.', 'data', v_data);
+  END IF;
+
+  -- 3. LISTADO PAGINADO (p_id IS NULL)
+  SELECT COUNT(*)::INT INTO v_total
+  FROM cfdi.comprobante_relacion t
+  WHERE t.estatus_registro = 1;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(sub)), '[]'::jsonb) INTO v_data
+  FROM (
+    SELECT t.*
+    FROM cfdi.comprobante_relacion t
+    WHERE t.estatus_registro = 1
+    ORDER BY t.rel_id DESC
+    LIMIT p_limite OFFSET GREATEST(0, (p_pagina - 1) * p_limite)
+  ) sub;
+
+  RETURN jsonb_build_object(
+    'cod_resultado', 0,
+    'msg_resultado', 'Listado consultado correctamente.',
+    'data', jsonb_build_object('registros', v_data, 'meta', jsonb_build_object('total', v_total, 'pagina', p_pagina, 'limite', p_limite))
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-abc" class="sp-panel">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Descripción (1:1 con Modelo de Datos · DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_accion</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>1</code> = Alta, <code>2</code> = Cambio, <code>3</code> = Baja lógica (<code>estatus_registro = 0</code>).</td></tr>
+            <tr><td><code>p_id</code></td><td><code>BIGINT</code></td><td>Identificador (<code>rel_id</code>) obligatorio en Cambio (2) y Baja lógica (3).</td></tr>
+            <tr><td><code>p_rel_cfdi_origen_id</code> <span class="badge-req">REQ</span></td><td><code>INT</code></td><td>Comprobante que declara la relación (sustituto, nota de crédito o REP).</td></tr><tr><td><code>p_rel_tipo_relacion_sat</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(5)</code></td><td>Clave oficial SAT (01..07 / REP20) referenciada al catálogo de consulta 07.3.4 (cfdi.cat_tipo_relacion_sat).</td></tr><tr><td><code>p_rel_uuid_relacionado</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(36)</code></td><td>Folio fiscal (UUID) del comprobante destino leído del XML.</td></tr><tr><td><code>p_rel_cfdi_relacionado_id</code></td><td><code>INT</code></td><td>FK resuelta cuando el comprobante destino ya existe en bóveda.</td></tr><tr><td><code>p_rel_num_parcialidad</code></td><td><code>SMALLINT</code></td><td>Número de parcialidad cuando rel_tipo_relacion_sat = REP20.</td></tr><tr><td><code>p_rel_importe_aplicado</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(18,2)</code></td><td>Importe descontado (Nota de Crédito) o pagado (REP 2.0).</td></tr><tr><td><code>p_rel_resuelta</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td>1 = Ambos XML existen en bóveda; 0 = Falta cargar XML destino.</td></tr>
+            <tr><td><code>p_usuario</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td>Login del actor autenticado (extraído del JWT) para <code>usuario_c</code> / <code>usuario_m</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_abc_comprobante_relacion(
+  p_accion                     SMALLINT,       -- 1=Alta, 2=Cambio, 3=Baja lógica
+  p_id                         BIGINT DEFAULT NULL,
+  p_rel_cfdi_origen_id         INT DEFAULT NULL,
+  p_rel_tipo_relacion_sat      VARCHAR(5) DEFAULT NULL,
+  p_rel_uuid_relacionado       VARCHAR(36) DEFAULT NULL,
+  p_rel_cfdi_relacionado_id    INT DEFAULT NULL,
+  p_rel_num_parcialidad        SMALLINT DEFAULT NULL,
+  p_rel_importe_aplicado       NUMERIC(18,2) DEFAULT NULL,
+  p_rel_resuelta               SMALLINT DEFAULT NULL,
+  p_usuario                    VARCHAR(20) DEFAULT 'sistema'
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id BIGINT;
+BEGIN
+  -- 1. ALTA (p_accion = 1) — Mapeo 1:1 con todas las columnas de cfdi.comprobante_relacion
+  IF p_accion = 1 THEN
+    INSERT INTO cfdi.comprobante_relacion (
+      rel_cfdi_origen_id, rel_tipo_relacion_sat, rel_uuid_relacionado, rel_cfdi_relacionado_id, rel_num_parcialidad, rel_importe_aplicado, rel_resuelta,
+      estatus_registro, usuario_c, fecha_c
+    ) VALUES (
+      p_rel_cfdi_origen_id, p_rel_tipo_relacion_sat, p_rel_uuid_relacionado, p_rel_cfdi_relacionado_id, p_rel_num_parcialidad, p_rel_importe_aplicado, p_rel_resuelta,
+      1, p_usuario, clock_timestamp()
+    ) RETURNING rel_id INTO v_id;
+
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro creado correctamente.', 'data', jsonb_build_object('id', v_id));
+
+  -- 2. CAMBIO (p_accion = 2) — Actualiza atributos recibidos + auditoría (usuario_m, fecha_m)
+  ELSIF p_accion = 2 THEN
+    IF p_id IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Se requiere p_id para modificar.', 'data', NULL);
+    END IF;
+
+    UPDATE cfdi.comprobante_relacion
+    SET
+      rel_cfdi_origen_id = COALESCE(p_rel_cfdi_origen_id, rel_cfdi_origen_id),
+      rel_tipo_relacion_sat = COALESCE(p_rel_tipo_relacion_sat, rel_tipo_relacion_sat),
+      rel_uuid_relacionado = COALESCE(p_rel_uuid_relacionado, rel_uuid_relacionado),
+      rel_cfdi_relacionado_id = COALESCE(p_rel_cfdi_relacionado_id, rel_cfdi_relacionado_id),
+      rel_num_parcialidad = COALESCE(p_rel_num_parcialidad, rel_num_parcialidad),
+      rel_importe_aplicado = COALESCE(p_rel_importe_aplicado, rel_importe_aplicado),
+      rel_resuelta = COALESCE(p_rel_resuelta, rel_resuelta),
+      usuario_m = p_usuario,
+      fecha_m   = clock_timestamp()
+    WHERE rel_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para modificar.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro actualizado correctamente.', 'data', jsonb_build_object('id', p_id));
+
+  -- 3. BAJA LÓGICA (p_accion = 3) — Prohibido DELETE físico
+  ELSIF p_accion = 3 THEN
+    UPDATE cfdi.comprobante_relacion
+    SET estatus_registro = 0, usuario_m = p_usuario, fecha_m = clock_timestamp()
+    WHERE rel_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para baja lógica.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Baja lógica aplicada correctamente.', 'data', jsonb_build_object('id', p_id));
+  END IF;
+
+  RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Acción no reconocida (use 1=Alta, 2=Cambio, 3=Baja).', 'data', NULL);
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+    
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Módulo NestJS: <code>relaciones.module.ts</code>, <code>relaciones.controller.ts</code>, <code>relaciones.service.ts</code> y <code>dto/crear-relaciones.dto.ts</code> + <code>dto/actualizar-relaciones.dto.ts</code>. Traducción HTTP oficial DOC-03/04: <code>cod_resultado = 0 → 200/201</code>, <code>-1 → 400/422</code>, <code>-2 → 500</code>.</p>
+    <p style="font-size:12px; color:var(--pjev-texto); background:#f5f0e8; border:1px solid var(--pjev-borde); border-radius:6px; padding:8px 12px;"><strong>Contrato DTO 1:1 con Modelo y SP (<code>CrearCfdiComprobanteRelacionDto</code>):</strong> <code>rel_cfdi_origen_id</code>, <code>rel_tipo_relacion_sat</code>, <code>rel_uuid_relacionado</code>, <code>rel_cfdi_relacionado_id</code>, <code>rel_num_parcialidad</code>, <code>rel_importe_aplicado</code>, <code>rel_resuelta</code>.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Body / Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/relaciones</code></td><td><code>?tipo_relacion_sat=&solo_pendientes=&pagina=1&limite=50</code></td><td>Invoca <code>cfdi.fn_leer_comprobante_relacion(p_id = NULL)</code> — Listado paginado.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/relaciones/nuevo</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_leer_comprobante_relacion(p_id = -1)</code> — Objeto inicial con todos los campos del modelo.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/relaciones/:id</code></td><td><code>Param :id</code></td><td>Invoca <code>cfdi.fn_leer_comprobante_relacion(p_id = :id)</code> — Detalle de un registro.</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/relaciones</code></td><td><code>CrearCfdiComprobanteRelacionDto (7 campos)</code></td><td>Invoca <code>cfdi.fn_abc_comprobante_relacion(p_accion = 1, ...)</code> — Alta validada con todos los campos del modelo.</td></tr><tr><td><span class="method put">PUT</span></td><td><code>/api/v1/cfdi/relaciones/:id</code></td><td><code>ActualizarCfdiComprobanteRelacionDto (7 campos)</code></td><td>Invoca <code>cfdi.fn_abc_comprobante_relacion(p_accion = 2, ...)</code> — Cambio de atributos.</td></tr><tr><td><span class="method delete">DELETE</span></td><td><code>/api/v1/cfdi/relaciones/:id</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_abc_comprobante_relacion(p_accion = 3, p_id = :id)</code> — Baja lógica (<code>estatus_registro = 0</code>).</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/relaciones/reconciliar</code></td><td><code>{ ejercicio? }</code></td><td>Ejecuta reconciliación masiva [Relacionar UUIDs] y recalcula saldos netos/REP.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/comprobantes/:id/metadatos-sgd</code></td><td><code>Param :id</code></td><td>Consulta metadatos fiscales inmutables del XML (RFC, Folio, UUID, Bruto, Retenciones, Neto) + clasificación SGD.</td></tr><tr><td><span class="method put">PUT</span></td><td><code>/api/v1/cfdi/comprobantes/:id/metadatos-sgd</code></td><td><code>GuardarMetadatosSgdDto</code></td><td>Permite llenar/actualizar Tipo de gasto, Tipo de compra, Detalle y Expediente SGD directamente desde la vista de Relaciones UUID sin alterar el XML.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MÓDULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI)</div>
+    <ul>
+      <li><strong>Lectura y Filtrado:</strong> <code>SiafPageHeader</code> + <code>SiafGridToolbar</code> + <code>SiafDataGrid</code> con ordenamiento, paginación server-side y estado vacío estándar (<code>FB-08</code>).</li>
+      <li><strong>Escritura (ABC):</strong> <code>SiafModal</code> (Alta/Cambio) con <code>SiafFormGroup</code>, <code>SiafInput</code>/<code>SiafSelect</code>, botones <code>SiafButton</code> (<code>primary</code> / <code>ghost</code>) y confirmación destructiva (<code>FB-06</code>) para baja lógica.</li>
+      <li><strong>Notificaciones:</strong> Toda respuesta del SP se comunica con <code>useSiafToast()</code> (<code>success</code> si <code>cod_resultado = 0</code>, <code>warning</code> si <code>-1</code>, <code>error</code> si <code>-2</code>).</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (UI / WIREFRAMES PJEV-UI) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Normativa PJEV-UI)</div>
+    <div class="wireframe-tabs">
+      <button class="wf-tab active" onclick="showWF('p1', this)">pantalla_leer (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p2', this)">pantalla_leer (Ejemplos)</button>
+      <button class="wf-tab" onclick="showWF('p3', this)">Visor XML + Vincular Acción (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p4', this)">Visor XML + Vincular Acción (Ejemplos)</button>
+    </div>
+
+    <div id="wf-p1" class="wf-panel active">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Variables (cfdi.comprobante_relacion)</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Árbol de Relaciones UUID</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">UUID ORIGEN</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">TIPO REL.</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">UUID DESTINO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">IMPORTE</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">RESUELTA</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">{uuid_origen}</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{rel_tipo_relacion_sat}</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{rel_uuid_relacionado}</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{rel_importe_aplicado}</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{rel_resuelta}</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p2" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Datos de Ejemplo PJEV</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Árbol de Relaciones UUID</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">UUID ORIGEN</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">TIPO REL.</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">UUID DESTINO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">IMPORTE</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">RESUELTA</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">992B...1100</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">04 - Sustitución</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">771A...8811</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">$62,000.00</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">SÍ (En Bóveda)</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p3" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Visor XML Solo Lectura + Panel de Vinculación Individual (Variables)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 420" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="420" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="880" height="392" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="14" width="880" height="46" rx="8" fill="#183125"/>
+  <text x="38" y="35" font-size="14" font-weight="bold" fill="#FFFFFF">Visor XML (Solo Lectura) + Vinculación Manual Individual (Variables)</text>
+  <text x="38" y="51" font-size="10" font-family="monospace" fill="#E5B85C">XML Origen (Inmutable): {rel_cfdi_origen_id} · {uuid_origen}</text>
+
+  <!-- Panel Izquierdo: Visor XML Solo Lectura -->
+  <rect x="36" y="72" width="420" height="284" rx="6" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <rect x="36" y="72" width="420" height="28" rx="6" fill="#1B3A2D"/>
+  <text x="48" y="90" font-size="10" font-weight="bold" fill="#FFFFFF">VISOR XML / PDF (NO EDITABLE)</text>
+  <text x="48" y="118" font-size="9.5" font-weight="bold" fill="#5A5A5A">EMISOR (PROVEEDOR)</text>
+  <text x="48" y="134" font-size="10.5" font-weight="bold" fill="#183125">{cfd_rfc_emisor} — {cfd_nombre_emisor}</text>
+  <text x="48" y="156" font-size="9.5" font-weight="bold" fill="#5A5A5A">IMPORTE Y ESTATUS</text>
+  <text x="48" y="172" font-size="11" font-weight="bold" fill="#165b36">{cfd_total} ({cfd_tipo_comprobante})</text>
+  <rect x="48" y="186" width="396" height="86" rx="5" fill="#FFFFFF" stroke="#E8E1D5"/>
+  <text x="58" y="204" font-size="9.5" font-weight="bold" fill="#183125">Resumen legible del XML / Conceptos</text>
+  <text x="58" y="222" font-size="9.5" fill="#333">• Conceptos e impuestos leídos del XML original</text>
+  <text x="58" y="240" font-size="9.5" fill="#5A5A5A">• Relaciones detectadas automáticamente en el XML</text>
+  <text x="58" y="258" font-size="9" font-style="italic" fill="#6b7280">El XML nunca se modifica; la vinculación se guarda en cfdi.comprobante_relacion.</text>
+  <rect x="48" y="284" width="396" height="60" rx="5" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <text x="58" y="301" font-size="9.5" font-weight="bold" fill="#183125">ACCIONES DISPONIBLES (CATÁLOGO SAT 07.3.4)</text>
+  <text x="58" y="317" font-size="9" fill="#333">• 04 Sustitución (anula factura previa)  ·  01 Nota de Crédito (resta monto)</text>
+  <text x="58" y="332" font-size="9" fill="#333">• 02 Nota Débito · 03 Devolución · 07 Anticipo · REP20 Pago PPD</text>
+
+  <!-- Panel Derecho: Decisión Intuitiva del Usuario -->
+  <rect x="470" y="72" width="414" height="284" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="470" y="72" width="414" height="28" rx="6" fill="#C8A03F"/>
+  <text x="482" y="90" font-size="10" font-weight="bold" fill="#183125">¿QUÉ DESEAS HACER CON ESTE CFDI?</text>
+
+  <text x="484" y="118" font-size="9.5" font-weight="bold" fill="#1A1A1A">1. Acción / Tipo de Relación SAT (Catálogo 07.3.4) *</text>
+  <rect x="484" y="124" width="386" height="28" rx="5" fill="#FAFAFA" stroke="#183125"/>
+  <text x="494" y="142" font-size="10.5" font-weight="bold" fill="#183125">{@p_rel_tipo_relacion_sat}</text>
+
+  <text x="484" y="170" font-size="9.5" font-weight="bold" fill="#1A1A1A">2. Seleccionar CFDI / UUID Destino en Bóveda *</text>
+  <rect x="484" y="176" width="386" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="494" y="194" font-size="10" font-family="monospace" fill="#183125">{@p_rel_uuid_relacionado} / {@p_rel_cfdi_relacionado_id}</text>
+
+  <text x="484" y="222" font-size="9.5" font-weight="bold" fill="#1A1A1A">3. Importe Aplicado *</text>
+  <rect x="484" y="228" width="186" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="494" y="246" font-size="10.5" fill="#183125">{@p_rel_importe_aplicado}</text>
+
+  <text x="684" y="222" font-size="9.5" font-weight="bold" fill="#1A1A1A">Parcialidad (REP 2.0)</text>
+  <rect x="684" y="228" width="186" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="694" y="246" font-size="10" fill="#5A5A5A">{@p_rel_num_parcialidad}</text>
+
+  <text x="484" y="274" font-size="9.5" font-weight="bold" fill="#1A1A1A">Estado de Resolución (rel_resuelta)</text>
+  <rect x="484" y="280" width="386" height="26" rx="5" fill="#e6f4ec" stroke="#a9dec0"/>
+  <text x="494" y="297" font-size="10" font-weight="bold" fill="#165b36">{@p_rel_resuelta}</text>
+
+  <text x="484" y="324" font-size="9" fill="#5A5A5A">Si este CFDI no requiere ninguna vinculación, simplemente haz clic en</text>
+  <text x="484" y="338" font-size="9" font-weight="bold" fill="#183125">"Sin acción · Cerrar" sin modificar nada.</text>
+
+  <!-- Footer -->
+  <line x1="36" y1="366" x2="884" y2="366" stroke="#D4C9B5"/>
+  <rect x="36" y="374" width="166" height="26" rx="5" fill="#e6f4ec" stroke="#183125"/>
+  <text x="119" y="391" text-anchor="middle" font-size="10" font-weight="bold" fill="#183125">Llenar Metadatos SGD</text>
+  <rect x="576" y="374" width="136" height="26" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="644" y="391" text-anchor="middle" font-size="10" font-weight="bold" fill="#5A5A5A">Sin acción · Cerrar</text>
+  <rect x="722" y="374" width="162" height="26" rx="5" fill="#183125"/>
+  <text x="803" y="391" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFFFFF">Aplicar vinculación</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p4" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Visor XML Solo Lectura + Panel de Vinculación Individual (Ejemplos)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 420" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="420" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="880" height="392" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="14" width="880" height="46" rx="8" fill="#183125"/>
+  <text x="38" y="35" font-size="14" font-weight="bold" fill="#FFFFFF">Visor XML (Solo Lectura) + Vinculación Manual Individual (Ejemplos)</text>
+  <text x="38" y="51" font-size="10" font-family="monospace" fill="#E5B85C">XML Origen (Inmutable): 992B8400-E29B-41D4-A716-446655441100</text>
+
+  <!-- Panel Izquierdo: Visor XML Solo Lectura -->
+  <rect x="36" y="72" width="420" height="284" rx="6" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <rect x="36" y="72" width="420" height="28" rx="6" fill="#1B3A2D"/>
+  <text x="48" y="90" font-size="10" font-weight="bold" fill="#FFFFFF">VISOR XML / PDF (NO EDITABLE)</text>
+  <text x="48" y="118" font-size="9.5" font-weight="bold" fill="#5A5A5A">EMISOR (PROVEEDOR)</text>
+  <text x="48" y="134" font-size="10.5" font-weight="bold" fill="#183125">PAP920310KL8 — PAPELERÍA VERACRUZ SA</text>
+  <text x="48" y="156" font-size="9.5" font-weight="bold" fill="#5A5A5A">IMPORTE Y ESTATUS</text>
+  <text x="48" y="172" font-size="11" font-weight="bold" fill="#165b36">$62,000.00 MXN (Tipo: I · VIGENTE)</text>
+  <rect x="48" y="186" width="396" height="86" rx="5" fill="#FFFFFF" stroke="#E8E1D5"/>
+  <text x="58" y="204" font-size="9.5" font-weight="bold" fill="#183125">Resumen legible del XML / Conceptos</text>
+  <text x="58" y="222" font-size="9.5" fill="#333">• 100 Cajas papelería institucional — $53,448.28 + IVA</text>
+  <text x="58" y="240" font-size="9.5" fill="#5A5A5A">• Nodo XML CfdiRelacionados: Sin relación declarada (o pendiente)</text>
+  <text x="58" y="258" font-size="9" font-style="italic" fill="#6b7280">El XML nunca se modifica; la vinculación se guarda en cfdi.comprobante_relacion.</text>
+  <rect x="48" y="284" width="396" height="60" rx="5" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <text x="58" y="301" font-size="9.5" font-weight="bold" fill="#183125">ACCIONES DISPONIBLES (CATÁLOGO SAT 07.3.4)</text>
+  <text x="58" y="317" font-size="9" fill="#333">• 04 Sustitución (anula factura previa)  ·  01 Nota de Crédito (resta monto)</text>
+  <text x="58" y="332" font-size="9" fill="#333">• 02 Nota Débito · 03 Devolución · 07 Anticipo · REP20 Pago PPD</text>
+
+  <!-- Panel Derecho: Decisión Intuitiva del Usuario -->
+  <rect x="470" y="72" width="414" height="284" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="470" y="72" width="414" height="28" rx="6" fill="#C8A03F"/>
+  <text x="482" y="90" font-size="10" font-weight="bold" fill="#183125">¿QUÉ DESEAS HACER CON ESTE CFDI?</text>
+
+  <text x="484" y="118" font-size="9.5" font-weight="bold" fill="#1A1A1A">1. Acción / Tipo de Relación SAT (Catálogo 07.3.4) *</text>
+  <rect x="484" y="124" width="386" height="28" rx="5" fill="#FAFAFA" stroke="#183125"/>
+  <text x="494" y="142" font-size="10.5" font-weight="bold" fill="#183125">04 · Sustitución de los CFDI previos</text>
+
+  <text x="484" y="170" font-size="9.5" font-weight="bold" fill="#1A1A1A">2. Seleccionar CFDI / UUID Destino en Bóveda *</text>
+  <rect x="484" y="176" width="386" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="494" y="194" font-size="10" font-family="monospace" fill="#183125">771A8400-E29B-41D4-A716-446655448811 (ID 1012)</text>
+
+  <text x="484" y="222" font-size="9.5" font-weight="bold" fill="#1A1A1A">3. Importe Aplicado *</text>
+  <rect x="484" y="228" width="186" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="494" y="246" font-size="10.5" fill="#183125">$62,000.00</text>
+
+  <text x="684" y="222" font-size="9.5" font-weight="bold" fill="#1A1A1A">Parcialidad (REP 2.0)</text>
+  <rect x="684" y="228" width="186" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="694" y="246" font-size="10" fill="#5A5A5A">N/A (solo si REP20)</text>
+
+  <text x="484" y="274" font-size="9.5" font-weight="bold" fill="#1A1A1A">Estado de Resolución (rel_resuelta)</text>
+  <rect x="484" y="280" width="386" height="26" rx="5" fill="#e6f4ec" stroke="#a9dec0"/>
+  <text x="494" y="297" font-size="10" font-weight="bold" fill="#165b36">1 · Resuelta (ambos XML en bóveda)</text>
+
+  <text x="484" y="324" font-size="9" fill="#5A5A5A">Si este CFDI no requiere ninguna vinculación, simplemente haz clic en</text>
+  <text x="484" y="338" font-size="9" font-weight="bold" fill="#183125">"Sin acción · Cerrar" sin modificar nada.</text>
+
+  <!-- Footer -->
+  <line x1="36" y1="366" x2="884" y2="366" stroke="#D4C9B5"/>
+  <rect x="36" y="374" width="166" height="26" rx="5" fill="#e6f4ec" stroke="#183125"/>
+  <text x="119" y="391" text-anchor="middle" font-size="10" font-weight="bold" fill="#183125">Llenar Metadatos SGD</text>
+  <rect x="576" y="374" width="136" height="26" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="644" y="391" text-anchor="middle" font-size="10" font-weight="bold" fill="#5A5A5A">Sin acción · Cerrar</text>
+  <rect x="722" y="374" width="162" height="26" rx="5" fill="#183125"/>
+  <text x="803" y="391" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFFFFF">Aplicar vinculación</text>
+</svg></div></div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRÍTICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-REL-01</code></td><td>Si un CFDI tiene un sucesor vigente con rel_tipo_relacion_sat = 04, su saldo disponible pasa a $0.00.</td><td>Impide doble pago (original + reemplazo).</td><td>PostgreSQL + Semáforo Pre-Pago</td></tr><tr><td><code>RN-REL-02</code></td><td>Si un REP 2.0 es sustituido (04), el cálculo de saldo insoluto PPD ignora el REP cancelado.</td><td>Evita duplicar pagos en PPD.</td><td>PostgreSQL</td></tr><tr><td><code>RN-REL-03</code></td><td>Opción "Llenar Metadatos SGD" disponible en el visor: los campos fiscales del XML (RFC, Folio, UUID, Monto bruto, Retenciones, Monto neto) vienen prellenados y bloqueados (no negociables); solo se capturan Tipo de gasto, Tipo de compra, Detalle y Expediente SGD.</td><td>Deja listo el expediente fiscal para vinculación directa con el SGD.</td><td>PostgreSQL (cfdi.comprobante_metadato_sgd) + PJEV-UI</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACIÓN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración (Impacto Transversal y Minería de Procesos)</div>
+    <p>Alimenta el monto neto en 07.4.2 Semáforo Pre-Pago, las deducciones de 07.3.2 Generador DIOT y el dictamen de 07.4.3 Alertas de Cancelación; valida sus claves vía FK contra 07.3.4 Catálogo Tipos de Relación SAT (cfdi.cat_tipo_relacion_sat). Toda operación de escritura registra evento en <code>auditoria.bitacora_auditoria</code> con tabla, ID, acción, valores JSON anterior/nuevo, <code>usuario_c</code> y fecha <code>TIMESTAMPTZ</code>.</p>
+  </div>
+
+  <!-- 11. AFECTACIÓN CONTABLE (CONAC) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Aplica</th><th>Descripción Contable</th></tr></thead>
+        <tbody><tr><td><strong>INDIRECTA</strong></td><td>Determina el monto neto comprobable que respalda devengado y pagado en SIAF.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 12. HISTORIAL DE CAMBIOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">12</span> Historial de Cambios</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Fecha</th><th>Versión</th><th>Descripción del Cambio</th><th>Autor</th></tr></thead>
+        <tbody>
+          <tr><td>28/11/2026</td><td>1.1</td><td>Alineación estricta a DOC-02 (nomenclatura prefijada + 5 columnas de auditoría), DOC-03 (fn_leer/fn_abc con SQL completo), DOC-04 (6 rutas REST) y UI_PJEV (4 wireframes SVG).</td><td>Arquitectura SIAF-PJEV</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANEXOS DE IMPRESIÓN OBLIGATORIOS (DOC-08) -->
+  <div id="module-flowchart" style="display:none;">
+    <h3>Anexo 1 · Diagrama Interfuncional — 07.2.2 Árbol de Relaciones UUID</h3>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 140" width="100%">
+      <rect x="10" y="10" width="740" height="120" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <rect x="30" y="45" width="190" height="48" rx="6" fill="#F5F0E8" stroke="#183125"/><text x="125" y="73" text-anchor="middle" font-size="11" fill="#183125">1. UI PJEV-UI (/cfdi_pjev/xml/relaciones)</text>
+      <rect x="275" y="45" width="200" height="48" rx="6" fill="#e6f4ec" stroke="#183125"/><text x="375" y="73" text-anchor="middle" font-size="11" fill="#183125">2. REST (/api/v1/cfdi/relaciones)</text>
+      <rect x="530" y="45" width="200" height="48" rx="6" fill="#fef6e4" stroke="#DEAC50"/><text x="630" y="73" text-anchor="middle" font-size="11" fill="#183125">3. SP (cfdi.fn_leer_comprobante_relacion / ABC)</text>
+    </svg>
+  </div>
+  <div id="module-process-table" style="display:none;">
+    <h3>Anexo 2 · Flujograma de Procesos y Descripción — 07.2.2</h3>
+    <table class="props-table">
+      <thead><tr><th>Paso</th><th>Capa</th><th>Actividad</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Frontend (PJEV-UI)</td><td>Captura filtros o formulario en <code>/cfdi_pjev/xml/relaciones</code> usando tokens <code>--pjev-*</code>.</td></tr>
+        <tr><td>2</td><td>Backend (NestJS)</td><td>Valida JWT, permisos y DTOs; invoca <code>$queryRaw</code> hacia PostgreSQL y traduce <code>cod_resultado</code> a HTTP.</td></tr>
+        <tr><td>3</td><td>PostgreSQL</td><td>Ejecuta <code>cfdi.fn_leer_comprobante_relacion</code> / <code>cfdi.fn_abc_comprobante_relacion</code> sobre <code>cfdi.comprobante_relacion</code> con auditoría y baja lógica.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function showWF(id, btn) {
+    document.querySelectorAll('.wf-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.wf-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('wf-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+  function showSP(id, btn) {
+    document.querySelectorAll('.sp-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.sp-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('sp-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

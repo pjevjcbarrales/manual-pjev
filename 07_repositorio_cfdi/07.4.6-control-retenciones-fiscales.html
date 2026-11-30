@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.4.6 Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA) — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); }
+  .method.get { background: #e8f5e9; color: #1b5e20; }
+  .method.post { background: #e3f2fd; color: #0d47a1; }
+  .method.put { background: #fff3e0; color: #e65100; }
+  .method.delete { background: #fdecea; color: #991b1b; }
+  .wireframe-tabs, .sp-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--pjev-borde); padding-bottom: 8px; }
+  .wf-tab, .sp-tab { padding: 6px 14px; font-size: 11.5px; font-weight: 600; border-radius: 5px; border: 1px solid var(--pjev-borde); background: var(--pjev-blanco); cursor: pointer; color: var(--pjev-texto-muted); }
+  .wf-tab.active, .sp-tab.active { background: var(--pjev-verde-oscuro); color: #fff; border-color: var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display: none; }
+  .wf-panel.active, .sp-panel.active { display: block; }
+  .wf-box { border: 1px solid var(--pjev-borde); border-radius: 8px; overflow: hidden; background: var(--pjev-blanco); margin-bottom: 14px; }
+  .wf-bar { background: var(--pjev-blanco); border-bottom: 1px solid var(--pjev-borde); padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--pjev-verde-oscuro); text-transform: uppercase; }
+  .wf-svg-area { background: #f9f9f9; padding: 14px; overflow-x: auto; }
+  .table-wrapper { overflow: auto; max-inline-size: 100%; border-radius: 6px; margin-bottom: 14px; }
+  .table-wrapper table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  .mod-header-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mod-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #e6f4ec; color: #165b36; border: 1px solid #a9dec0; }
+</style>
+</head>
+<body>
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.4 · Tesorería</span> ›
+    <span>07.4.6 Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA)</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:14px;">
+    <img src="../identidad/tesoreria-cxp.svg" width="52" height="52" alt="Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA)" />
+    <div>
+      <div class="elem-id">07.4.6 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA)</h1>
+      <p class="elem-desc">Valida automáticamente retenciones federales obligatorias (ISR 1.25 % RESICO PF Art. 113-J LISR, honorarios, arrendamiento, fletes) y retenciones locales de obra pública (5 al millar / 2 al millar vía complemento implocal), bloqueando pagos cuando falte una retención o la tasa sea incorrecta.</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge">Modo B — por desarrollar</span>
+        <span class="mod-badge">Ruta Front: /cfdi_pjev/tesoreria/retenciones</span>
+        <span class="mod-badge">API: /api/v1/cfdi/tesoreria/retenciones</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCIÓN GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>Administra las reglas obligatorias de retención fiscal aplicables al PJEV y audita cada XML recibido en bóveda antes del pago: (1) RESICO Persona Física (Régimen 626) debe incluir obligatoriamente retención de ISR 1.25 % (Art. 113-J LISR) en compras de bienes o servicios (ej. adquisición de lentes, honorarios o suministros); (2) Obra Pública valida las retenciones locales del complemento implocal (5 al millar de inspección y vigilancia, 2 al millar ICIC cuando aplique); (3) Honorarios/Arrendamiento (ISR 10 % + IVA 2/3) y Fletes (IVA 4 %). Genera cédula mensual de entero de retenciones para Tesorería.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>Ley del ISR (LISR)</td><td>Art. 113-J (RESICO Persona Física)</td><td>Las personas morales (incluidos entes públicos como el PJEV) deben retener el 1.25 % de ISR a personas físicas en Régimen 626 sobre el monto pagado sin IVA.</td></tr><tr><td>Ley de Obras Públicas / Código Financiero Veracruz</td><td>Retenciones Locales (Complemento implocal)</td><td>Control de retención del 5 al millar (0.5 %) por inspección, vigilancia y control de obra y deducciones locales aplicables en estimaciones de obra pública.</td></tr><tr><td>LISR / LIVA</td><td>Arts. 106 LISR y 1-A LIVA</td><td>Retenciones federales obligatorias de ISR 10 %, IVA 2/3 partes (10.6667 %) y IVA 4 % en autotransporte de bienes.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Admin Fiscal / Titular Tesorería (Niveles 1 y 2)</strong></td><td>Parametrizar tasas/reglas de retención (ABC), auditar XMLs con retención faltante y exportar cédula mensual de entero.</td><td>Cambios de tasa registran auditoría completa (usuario_m, fecha_m).</td></tr><tr><td><strong>Operador CxP / Auditor (Niveles 3 y 4)</strong></td><td>Consultar facturas observadas por retención faltante (RESICO / Obra) y descargar cédula Excel.</td><td>Solo lectura.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (<code>cfdi.regla_retencion_fiscal</code> · Prisma: <code>CfdiReglaRetencionFiscal</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Tabla paramétrica de reglas de retención bajo nomenclatura estricta DOC-02 (prefijo ret_* + 5 columnas de auditoría). Se cruza en automático contra cfdi.comprobante (cfd_regimen_emisor, cfd_total_retenciones, cfd_total_retenciones_locales) y cfdi.comprobante_impuesto (imp_origen_nodo IN (FEDERAL, LOCAL), imp_naturaleza = RETENCION).</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>ret_id</code> <span class="badge-req">REQ</span></td><td><code>INT PK</code></td><td><code>SERIAL PRIMARY KEY</code></td><td>Identificador único de la regla de retención.</td></tr><tr><td><code>ret_clave_regla</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(40)</code></td><td><code>NOT NULL UNIQUE</code></td><td>Clave única: RESICO_ISR_125, OBRA_5_MILLAR, OBRA_2_MILLAR, HONORARIOS_ISR_10, HONORARIOS_IVA_23, FLETES_IVA_4.</td></tr><tr><td><code>ret_nombre</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(150)</code></td><td><code>NOT NULL</code></td><td>Nombre descriptivo de la retención (ej. Retención ISR 1.25 % RESICO PF).</td></tr><tr><td><code>ret_origen_nodo</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(15)</code></td><td><code>NOT NULL CHECK (ret_origen_nodo IN ('FEDERAL','LOCAL'))</code></td><td>FEDERAL (cfdi:Retenciones) o LOCAL (implocal:RetencionesLocales para obra pública).</td></tr><tr><td><code>ret_regimen_emisor</code></td><td><code>VARCHAR(10)</code></td><td><code>NULL</code></td><td>Régimen fiscal del emisor que dispara la regla (ej. 626 para RESICO PF; NULL si aplica por tipo de gasto/obra).</td></tr><tr><td><code>ret_impuesto_clave</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(30)</code></td><td><code>NOT NULL</code></td><td>Clave SAT (001=ISR, 002=IVA) o clave local (5_MILLAR, 2_MILLAR).</td></tr><tr><td><code>ret_tasa_esperada</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(10,6)</code></td><td><code>NOT NULL</code></td><td>Tasa esperada exacta (0.012500 = 1.25 %, 0.005000 = 5 al millar, 0.100000 = 10 %, 0.106667 = 2/3 IVA).</td></tr><tr><td><code>ret_obligatoria</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 1 CHECK (ret_obligatoria IN (0, 1))</code></td><td>1 = Obligatoria al cumplirse la condición; 0 = Informativa/opcional.</td></tr><tr><td><code>ret_bloquea_pago</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 1 CHECK (ret_bloquea_pago IN (0, 1))</code></td><td>1 = Bloquea pago en Semáforo Pre-Pago (07.4.2) y API SIAF (07.3.3) si falta o difiere la tasa.</td></tr><tr><td><code>estatus_registro</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>DEFAULT 1 CHECK (estatus_registro IN (0, 1))</code></td><td>Vigencia del registro: 1 = Activo, 0 = Baja lógica (soft-delete obligatorio DOC-02).</td></tr><tr><td><code>usuario_c</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>Login del usuario autenticado que creó el registro.</td></tr><tr><td><code>fecha_c</code> <span class="badge-req">REQ</span></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL DEFAULT clock_timestamp()</code></td><td>Fecha y hora exacta de creación con zona horaria.</td></tr><tr><td><code>usuario_m</code></td><td><code>VARCHAR(20)</code></td><td><code>NULL</code></td><td>Login del usuario autenticado que realizó la última modificación.</td></tr><tr><td><code>fecha_m</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fecha y hora exacta de la última modificación o baja lógica.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) y Triggers — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('leer', this)">5.1 LEER (cfdi.fn_leer_regla_retencion_fiscal)</button>
+      <button class="sp-tab" onclick="showSP('abc', this)">5.2 ABC (cfdi.fn_abc_regla_retencion_fiscal)</button>
+    </div>
+
+    <div id="sp-leer" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Comportamiento obligatorio (DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_id</code></td><td><code>INT</code></td><td><code>IS NULL</code> = Listado paginado · <code>&gt; 0</code> = Detalle único · <code>&lt; 0</code> = Objeto nuevo con todos los campos del modelo.</td></tr>
+            <tr><td><code>p_busqueda</code></td><td><code>VARCHAR</code></td><td>Filtro opcional de texto libre (ILIKE).</td></tr>
+            <tr><td><code>p_origen_nodo</code></td><td><code>VARCHAR(15)</code></td><td>Filtro por ámbito: FEDERAL (cfdi:Retenciones) o LOCAL (implocal:RetencionesLocales de Obra).</td></tr><tr><td><code>p_regimen_emisor</code></td><td><code>VARCHAR(10)</code></td><td>Filtro por régimen fiscal del emisor (ej. 626 = RESICO Persona Física).</td></tr>
+            <tr><td><code>p_pagina / p_limite</code></td><td><code>INT</code></td><td>Paginación server-side (default página 1, límite 50).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_leer_regla_retencion_fiscal(
+  p_id                   INT DEFAULT NULL,
+  p_busqueda             VARCHAR DEFAULT NULL,
+  p_origen_nodo          VARCHAR(15) DEFAULT NULL,
+  p_regimen_emisor       VARCHAR(10) DEFAULT NULL,
+  p_pagina               INT DEFAULT 1,
+  p_limite               INT DEFAULT 50
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_data  jsonb;
+  v_total INT := 0;
+BEGIN
+  -- 1. OBJETO NUEVO (p_id &lt; 0) — Devuelve todos los campos del modelo inicializados
+  IF p_id IS NOT NULL AND p_id &lt; 0 THEN
+    RETURN jsonb_build_object(
+      'cod_resultado', 0,
+      'msg_resultado', 'Objeto inicial generado.',
+      'data', jsonb_build_object(
+      'ret_id', 0,
+      'ret_clave_regla', '',
+      'ret_nombre', '',
+      'ret_origen_nodo', '',
+      'ret_regimen_emisor', '',
+      'ret_impuesto_clave', '',
+      'ret_tasa_esperada', 0,
+      'ret_obligatoria', 0,
+      'ret_bloquea_pago', 0,
+      'estatus_registro', 1
+      )
+    );
+  END IF;
+
+  -- 2. DETALLE (p_id &gt; 0)
+  IF p_id IS NOT NULL AND p_id &gt; 0 THEN
+    SELECT to_jsonb(t) INTO v_data
+    FROM cfdi.regla_retencion_fiscal t
+    WHERE t.ret_id = p_id AND t.estatus_registro = 1;
+
+    IF v_data IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro no encontrado.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Detalle consultado correctamente.', 'data', v_data);
+  END IF;
+
+  -- 3. LISTADO PAGINADO (p_id IS NULL)
+  SELECT COUNT(*)::INT INTO v_total
+  FROM cfdi.regla_retencion_fiscal t
+  WHERE t.estatus_registro = 1;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(sub)), '[]'::jsonb) INTO v_data
+  FROM (
+    SELECT t.*
+    FROM cfdi.regla_retencion_fiscal t
+    WHERE t.estatus_registro = 1
+    ORDER BY t.ret_id DESC
+    LIMIT p_limite OFFSET GREATEST(0, (p_pagina - 1) * p_limite)
+  ) sub;
+
+  RETURN jsonb_build_object(
+    'cod_resultado', 0,
+    'msg_resultado', 'Listado consultado correctamente.',
+    'data', jsonb_build_object('registros', v_data, 'meta', jsonb_build_object('total', v_total, 'pagina', p_pagina, 'limite', p_limite))
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-abc" class="sp-panel">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Descripción (1:1 con Modelo de Datos · DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_accion</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>1</code> = Alta, <code>2</code> = Cambio, <code>3</code> = Baja lógica (<code>estatus_registro = 0</code>).</td></tr>
+            <tr><td><code>p_id</code></td><td><code>INT</code></td><td>Identificador (<code>ret_id</code>) obligatorio en Cambio (2) y Baja lógica (3).</td></tr>
+            <tr><td><code>p_ret_clave_regla</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(40)</code></td><td>Clave única: RESICO_ISR_125, OBRA_5_MILLAR, OBRA_2_MILLAR, HONORARIOS_ISR_10, HONORARIOS_IVA_23, FLETES_IVA_4.</td></tr><tr><td><code>p_ret_nombre</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(150)</code></td><td>Nombre descriptivo de la retención (ej. Retención ISR 1.25 % RESICO PF).</td></tr><tr><td><code>p_ret_origen_nodo</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(15)</code></td><td>FEDERAL (cfdi:Retenciones) o LOCAL (implocal:RetencionesLocales para obra pública).</td></tr><tr><td><code>p_ret_regimen_emisor</code></td><td><code>VARCHAR(10)</code></td><td>Régimen fiscal del emisor que dispara la regla (ej. 626 para RESICO PF; NULL si aplica por tipo de gasto/obra).</td></tr><tr><td><code>p_ret_impuesto_clave</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(30)</code></td><td>Clave SAT (001=ISR, 002=IVA) o clave local (5_MILLAR, 2_MILLAR).</td></tr><tr><td><code>p_ret_tasa_esperada</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(10,6)</code></td><td>Tasa esperada exacta (0.012500 = 1.25 %, 0.005000 = 5 al millar, 0.100000 = 10 %, 0.106667 = 2/3 IVA).</td></tr><tr><td><code>p_ret_obligatoria</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td>1 = Obligatoria al cumplirse la condición; 0 = Informativa/opcional.</td></tr><tr><td><code>p_ret_bloquea_pago</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td>1 = Bloquea pago en Semáforo Pre-Pago (07.4.2) y API SIAF (07.3.3) si falta o difiere la tasa.</td></tr>
+            <tr><td><code>p_usuario</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td>Login del actor autenticado (extraído del JWT) para <code>usuario_c</code> / <code>usuario_m</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_abc_regla_retencion_fiscal(
+  p_accion                     SMALLINT,       -- 1=Alta, 2=Cambio, 3=Baja lógica
+  p_id                         INT DEFAULT NULL,
+  p_ret_clave_regla            VARCHAR(40) DEFAULT NULL,
+  p_ret_nombre                 VARCHAR(150) DEFAULT NULL,
+  p_ret_origen_nodo            VARCHAR(15) DEFAULT NULL,
+  p_ret_regimen_emisor         VARCHAR(10) DEFAULT NULL,
+  p_ret_impuesto_clave         VARCHAR(30) DEFAULT NULL,
+  p_ret_tasa_esperada          NUMERIC(10,6) DEFAULT NULL,
+  p_ret_obligatoria            SMALLINT DEFAULT NULL,
+  p_ret_bloquea_pago           SMALLINT DEFAULT NULL,
+  p_usuario                    VARCHAR(20) DEFAULT 'sistema'
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id INT;
+BEGIN
+  -- 1. ALTA (p_accion = 1) — Mapeo 1:1 con todas las columnas de cfdi.regla_retencion_fiscal
+  IF p_accion = 1 THEN
+    INSERT INTO cfdi.regla_retencion_fiscal (
+      ret_clave_regla, ret_nombre, ret_origen_nodo, ret_regimen_emisor, ret_impuesto_clave, ret_tasa_esperada, ret_obligatoria, ret_bloquea_pago,
+      estatus_registro, usuario_c, fecha_c
+    ) VALUES (
+      p_ret_clave_regla, p_ret_nombre, p_ret_origen_nodo, p_ret_regimen_emisor, p_ret_impuesto_clave, p_ret_tasa_esperada, p_ret_obligatoria, p_ret_bloquea_pago,
+      1, p_usuario, clock_timestamp()
+    ) RETURNING ret_id INTO v_id;
+
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro creado correctamente.', 'data', jsonb_build_object('id', v_id));
+
+  -- 2. CAMBIO (p_accion = 2) — Actualiza atributos recibidos + auditoría (usuario_m, fecha_m)
+  ELSIF p_accion = 2 THEN
+    IF p_id IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Se requiere p_id para modificar.', 'data', NULL);
+    END IF;
+
+    UPDATE cfdi.regla_retencion_fiscal
+    SET
+      ret_clave_regla = COALESCE(p_ret_clave_regla, ret_clave_regla),
+      ret_nombre = COALESCE(p_ret_nombre, ret_nombre),
+      ret_origen_nodo = COALESCE(p_ret_origen_nodo, ret_origen_nodo),
+      ret_regimen_emisor = COALESCE(p_ret_regimen_emisor, ret_regimen_emisor),
+      ret_impuesto_clave = COALESCE(p_ret_impuesto_clave, ret_impuesto_clave),
+      ret_tasa_esperada = COALESCE(p_ret_tasa_esperada, ret_tasa_esperada),
+      ret_obligatoria = COALESCE(p_ret_obligatoria, ret_obligatoria),
+      ret_bloquea_pago = COALESCE(p_ret_bloquea_pago, ret_bloquea_pago),
+      usuario_m = p_usuario,
+      fecha_m   = clock_timestamp()
+    WHERE ret_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para modificar.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro actualizado correctamente.', 'data', jsonb_build_object('id', p_id));
+
+  -- 3. BAJA LÓGICA (p_accion = 3) — Prohibido DELETE físico
+  ELSIF p_accion = 3 THEN
+    UPDATE cfdi.regla_retencion_fiscal
+    SET estatus_registro = 0, usuario_m = p_usuario, fecha_m = clock_timestamp()
+    WHERE ret_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para baja lógica.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Baja lógica aplicada correctamente.', 'data', jsonb_build_object('id', p_id));
+  END IF;
+
+  RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Acción no reconocida (use 1=Alta, 2=Cambio, 3=Baja).', 'data', NULL);
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+    
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Módulo NestJS: <code>retenciones-fiscales.module.ts</code>, <code>retenciones-fiscales.controller.ts</code>, <code>retenciones-fiscales.service.ts</code> y <code>dto/crear-retenciones-fiscales.dto.ts</code> + <code>dto/actualizar-retenciones-fiscales.dto.ts</code>. Traducción HTTP oficial DOC-03/04: <code>cod_resultado = 0 → 200/201</code>, <code>-1 → 400/422</code>, <code>-2 → 500</code>.</p>
+    <p style="font-size:12px; color:var(--pjev-texto); background:#f5f0e8; border:1px solid var(--pjev-borde); border-radius:6px; padding:8px 12px;"><strong>Contrato DTO 1:1 con Modelo y SP (<code>CrearCfdiReglaRetencionFiscalDto</code>):</strong> <code>ret_clave_regla</code>, <code>ret_nombre</code>, <code>ret_origen_nodo</code>, <code>ret_regimen_emisor</code>, <code>ret_impuesto_clave</code>, <code>ret_tasa_esperada</code>, <code>ret_obligatoria</code>, <code>ret_bloquea_pago</code>.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Body / Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones</code></td><td><code>?origen_nodo=&regimen_emisor=&pagina=1&limite=50</code></td><td>Invoca <code>cfdi.fn_leer_regla_retencion_fiscal(p_id = NULL)</code> — Listado paginado.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones/nuevo</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_leer_regla_retencion_fiscal(p_id = -1)</code> — Objeto inicial con todos los campos del modelo.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones/:id</code></td><td><code>Param :id</code></td><td>Invoca <code>cfdi.fn_leer_regla_retencion_fiscal(p_id = :id)</code> — Detalle de un registro.</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones</code></td><td><code>CrearCfdiReglaRetencionFiscalDto (8 campos)</code></td><td>Invoca <code>cfdi.fn_abc_regla_retencion_fiscal(p_accion = 1, ...)</code> — Alta validada con todos los campos del modelo.</td></tr><tr><td><span class="method put">PUT</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones/:id</code></td><td><code>ActualizarCfdiReglaRetencionFiscalDto (8 campos)</code></td><td>Invoca <code>cfdi.fn_abc_regla_retencion_fiscal(p_accion = 2, ...)</code> — Cambio de atributos.</td></tr><tr><td><span class="method delete">DELETE</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones/:id</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_abc_regla_retencion_fiscal(p_accion = 3, p_id = :id)</code> — Baja lógica (<code>estatus_registro = 0</code>).</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones/auditoria</code></td><td><code>?ejercicio=2026&mes=11&solo_errores=1</code></td><td>Devuelve facturas con retención faltante o tasa incorrecta (RESICO 626 sin ISR 1.25 %, Obra sin 5 al millar, etc.).</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/retenciones/cedula-excel</code></td><td><code>?ejercicio=2026&mes=11</code></td><td>Genera cédula Excel (.xlsx) mensual de retenciones federales y locales para entero al SAT y Finanzas Estatal.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MÓDULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI)</div>
+    <ul>
+      <li><strong>Lectura y Filtrado:</strong> <code>SiafPageHeader</code> + <code>SiafGridToolbar</code> + <code>SiafDataGrid</code> con ordenamiento, paginación server-side y estado vacío estándar (<code>FB-08</code>).</li>
+      <li><strong>Escritura (ABC):</strong> <code>SiafModal</code> (Alta/Cambio) con <code>SiafFormGroup</code>, <code>SiafInput</code>/<code>SiafSelect</code>, botones <code>SiafButton</code> (<code>primary</code> / <code>ghost</code>) y confirmación destructiva (<code>FB-06</code>) para baja lógica.</li>
+      <li><strong>Notificaciones:</strong> Toda respuesta del SP se comunica con <code>useSiafToast()</code> (<code>success</code> si <code>cod_resultado = 0</code>, <code>warning</code> si <code>-1</code>, <code>error</code> si <code>-2</code>).</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (UI / WIREFRAMES PJEV-UI) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Normativa PJEV-UI)</div>
+    <div class="wireframe-tabs">
+      <button class="wf-tab active" onclick="showWF('p1', this)">pantalla_leer (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p2', this)">pantalla_leer (Ejemplos)</button>
+      <button class="wf-tab" onclick="showWF('p3', this)">pantalla_abc (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p4', this)">pantalla_abc (Ejemplos)</button>
+    </div>
+
+    <div id="wf-p1" class="wf-panel active">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Variables (cfdi.regla_retencion_fiscal)</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA)</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">CLAVE REGLA</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">NOMBRE RETENCIÓN</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">ÁMBITO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">TASA ESPERADA</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">BLOQUEA PAGO</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">{ret_clave_regla}</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{ret_nombre}</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{ret_origen_nodo}</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{ret_tasa_esperada}</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{ret_bloquea_pago}</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p2" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Datos de Ejemplo PJEV</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA)</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">CLAVE REGLA</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">NOMBRE RETENCIÓN</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">ÁMBITO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">TASA ESPERADA</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">BLOQUEA PAGO</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">RESICO_ISR_125</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">Retención ISR 1.25 % RESICO PF (626)</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">FEDERAL / LOCAL</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">1.2500 % (0.012500)</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">1 · Sí bloquea</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p3" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Formulario ABC (Variables · 1:1 con Modelo)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 418" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="418" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="386" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA) (Variables)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Clave Regla *</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#5A5A5A">{@p_ret_clave_regla}</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Nombre Descriptivo *</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#5A5A5A">{@p_ret_nombre}</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Ámbito Nodo XML *</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#5A5A5A">{@p_ret_origen_nodo}</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Régimen Fiscal Emisor</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#5A5A5A">{@p_ret_regimen_emisor}</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Clave Impuesto *</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#5A5A5A">{@p_ret_impuesto_clave}</text>
+      <text x="410" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Tasa Esperada *</text>
+      <rect x="410" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="240" font-size="11" fill="#5A5A5A">{@p_ret_tasa_esperada}</text>
+      <text x="40" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">¿Obligatoria? (0=No, 1=Sí) *</text>
+      <rect x="40" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="308" font-size="11" fill="#5A5A5A">{@p_ret_obligatoria}</text>
+      <text x="410" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">¿Bloquea Pago? (0=No, 1=Sí) *</text>
+      <rect x="410" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="308" font-size="11" fill="#5A5A5A">{@p_ret_bloquea_pago}</text>
+  <line x1="40" y1="354" x2="760" y2="354" stroke="#D4C9B5"/>
+  <rect x="530" y="366" width="105" height="28" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="582" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#5A5A5A">Cancelar</text>
+  <rect x="645" y="366" width="115" height="28" rx="6" fill="#183125"/>
+  <text x="702" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Guardar (ABC)</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p4" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Formulario ABC (Ejemplos · 1:1 con Modelo)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 418" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="418" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="386" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA) (Ejemplos)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Clave Regla *</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#183125">RESICO_ISR_125 / OBRA_5_MILLAR</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Nombre Descriptivo *</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#183125">Retención ISR 1.25 % RESICO Persona Física</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Ámbito Nodo XML *</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#183125">FEDERAL (o LOCAL para implocal Obra)</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Régimen Fiscal Emisor</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#183125">626 (RESICO PF)</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Clave Impuesto *</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#183125">001 (ISR) / 5_MILLAR (Obra)</text>
+      <text x="410" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Tasa Esperada *</text>
+      <rect x="410" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="240" font-size="11" fill="#183125">0.012500 (1.25 %) / 0.005000 (0.5 %)</text>
+      <text x="40" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">¿Obligatoria? (0=No, 1=Sí) *</text>
+      <rect x="40" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="308" font-size="11" fill="#183125">1 · Obligatoria</text>
+      <text x="410" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">¿Bloquea Pago? (0=No, 1=Sí) *</text>
+      <rect x="410" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="308" font-size="11" fill="#183125">1 · Bloquea en Semáforo Pre-Pago</text>
+  <line x1="40" y1="354" x2="760" y2="354" stroke="#D4C9B5"/>
+  <rect x="530" y="366" width="105" height="28" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="582" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#5A5A5A">Cancelar</text>
+  <rect x="645" y="366" width="115" height="28" rx="6" fill="#183125"/>
+  <text x="702" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Guardar (ABC)</text>
+</svg></div></div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRÍTICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-RET-01</code></td><td>Si cfd_regimen_emisor = 626 (RESICO Persona Física) y el XML no contiene retención federal 001 (ISR) al 1.25 % (±$0.05 por redondeo), marcar observación crítica y bloquear pago.</td><td>Cumplimiento estricto Art. 113-J LISR (ej. compras de lentes, servicios o bienes a PF RESICO).</td><td>Backend (ingesta) + PostgreSQL</td></tr><tr><td><code>RN-RET-02</code></td><td>Si el comprobante está clasificado como Obra Pública (meta_tipo_gasto = OBRA), verificar nodo implocal:RetencionesLocales (5 al millar = 0.5 % y retenciones de contrato).</td><td>Asegura entero correcto de derechos de inspección y vigilancia de obra pública.</td><td>Backend (parser implocal) + PostgreSQL</td></tr><tr><td><code>RN-RET-03</code></td><td>Toda retención federal o local faltante se reporta automáticamente en 07.4.2 Semáforo Pre-Pago y en apto_para_pago de 07.3.3 API SIAF.</td><td>Impide dispersar importes brutos sin descontar retenciones obligatorias.</td><td>PostgreSQL</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACIÓN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración (Impacto Transversal y Minería de Procesos)</div>
+    <p>Lee impuestos federales y locales extraídos por 07.2.1 Bóveda (cfdi.comprobante_impuesto), cruza con 07.2.1 Metadatos SGD (meta_tipo_gasto = OBRA) y bloquea pagos en 07.4.2 Semáforo Pre-Pago y 07.3.3 API SIAF. Toda operación de escritura registra evento en <code>auditoria.bitacora_auditoria</code> con tabla, ID, acción, valores JSON anterior/nuevo, <code>usuario_c</code> y fecha <code>TIMESTAMPTZ</code>.</p>
+  </div>
+
+  <!-- 11. AFECTACIÓN CONTABLE (CONAC) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Aplica</th><th>Descripción Contable</th></tr></thead>
+        <tbody><tr><td><strong>INDIRECTA</strong></td><td>Asegura que el SIAF registre los pasivos de retenciones por enterar (ISR 1.25 %, 5 al millar, IVA) con exactitud centavo a centavo.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 12. HISTORIAL DE CAMBIOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">12</span> Historial de Cambios</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Fecha</th><th>Versión</th><th>Descripción del Cambio</th><th>Autor</th></tr></thead>
+        <tbody>
+          <tr><td>28/11/2026</td><td>1.1</td><td>Alineación estricta a DOC-02 (nomenclatura prefijada + 5 columnas de auditoría), DOC-03 (fn_leer/fn_abc con SQL completo), DOC-04 (6 rutas REST) y UI_PJEV (4 wireframes SVG).</td><td>Arquitectura SIAF-PJEV</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANEXOS DE IMPRESIÓN OBLIGATORIOS (DOC-08) -->
+  <div id="module-flowchart" style="display:none;">
+    <h3>Anexo 1 · Diagrama Interfuncional — 07.4.6 Control de Retenciones Fiscales (RESICO, Obra Pública e ISR/IVA)</h3>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 140" width="100%">
+      <rect x="10" y="10" width="740" height="120" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <rect x="30" y="45" width="190" height="48" rx="6" fill="#F5F0E8" stroke="#183125"/><text x="125" y="73" text-anchor="middle" font-size="11" fill="#183125">1. UI PJEV-UI (/cfdi_pjev/tesoreria/retenciones)</text>
+      <rect x="275" y="45" width="200" height="48" rx="6" fill="#e6f4ec" stroke="#183125"/><text x="375" y="73" text-anchor="middle" font-size="11" fill="#183125">2. REST (/api/v1/cfdi/tesoreria/retenciones)</text>
+      <rect x="530" y="45" width="200" height="48" rx="6" fill="#fef6e4" stroke="#DEAC50"/><text x="630" y="73" text-anchor="middle" font-size="11" fill="#183125">3. SP (cfdi.fn_leer_regla_retencion_fiscal / ABC)</text>
+    </svg>
+  </div>
+  <div id="module-process-table" style="display:none;">
+    <h3>Anexo 2 · Flujograma de Procesos y Descripción — 07.4.6</h3>
+    <table class="props-table">
+      <thead><tr><th>Paso</th><th>Capa</th><th>Actividad</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Frontend (PJEV-UI)</td><td>Captura filtros o formulario en <code>/cfdi_pjev/tesoreria/retenciones</code> usando tokens <code>--pjev-*</code>.</td></tr>
+        <tr><td>2</td><td>Backend (NestJS)</td><td>Valida JWT, permisos y DTOs; invoca <code>$queryRaw</code> hacia PostgreSQL y traduce <code>cod_resultado</code> a HTTP.</td></tr>
+        <tr><td>3</td><td>PostgreSQL</td><td>Ejecuta <code>cfdi.fn_leer_regla_retencion_fiscal</code> / <code>cfdi.fn_abc_regla_retencion_fiscal</code> sobre <code>cfdi.regla_retencion_fiscal</code> con auditoría y baja lógica.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function showWF(id, btn) {
+    document.querySelectorAll('.wf-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.wf-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('wf-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+  function showSP(id, btn) {
+    document.querySelectorAll('.sp-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.sp-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('sp-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

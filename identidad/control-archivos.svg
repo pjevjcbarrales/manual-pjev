@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 62 62" role="img" aria-label="Sistema de Control de Archivos">
+  <defs>
+    <linearGradient id="a-archivos" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#183125"/>
+      <stop offset="100%" stop-color="#2b6147"/>
+    </linearGradient>
+    <linearGradient id="b-archivos" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e5b85c"/>
+      <stop offset="100%" stop-color="#b88628"/>
+    </linearGradient>
+  </defs>
+  <path d="M11 19.5C11 16.2 13.7 13.5 17 13.5H27.5L31.5 18H45C48.3 18 51 20.7 51 24V42.5C51 45.8 48.3 48.5 45 48.5H17C13.7 48.5 11 45.8 11 42.5V19.5Z" fill="url(#a-archivos)"/>
+  <rect x="11" y="25" width="40" height="23.5" rx="7.5" fill="url(#b-archivos)" fill-opacity="0.93" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.3"/>
+  <rect x="23.5" y="34.5" width="15" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.94"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 62 62" role="img" aria-label="Administrador de CFDI">
+  <defs>
+    <linearGradient id="a-cfdi" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#183125"/>
+      <stop offset="100%" stop-color="#2b6147"/>
+    </linearGradient>
+    <linearGradient id="b-cfdi" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e5b85c"/>
+      <stop offset="100%" stop-color="#b88628"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="33" height="40" rx="8.5" fill="url(#a-cfdi)"/>
+  <circle cx="42" cy="41" r="11.5" fill="url(#b-cfdi)" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.4"/>
+  <path d="M21 24.5L16.5 29L21 33.5M31.5 24.5L36 29L31.5 33.5M27.8 23L24.8 35" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M37.5 41.2L40.6 44.3L46.8 38.2" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

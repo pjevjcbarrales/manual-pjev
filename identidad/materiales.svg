@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 62 62" role="img" aria-label="Materiales">
+  <defs>
+    <linearGradient id="a-materiales" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#183125"/>
+      <stop offset="100%" stop-color="#2b6147"/>
+    </linearGradient>
+    <linearGradient id="b-materiales" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e5b85c"/>
+      <stop offset="100%" stop-color="#b88628"/>
+    </linearGradient>
+  </defs>
+  <path d="M31 10L49 20.5V41.5L31 52L13 41.5V20.5L31 10Z" fill="url(#a-materiales)"/>
+  <path d="M31 31L49 20.5V41.5L31 52V31Z" fill="url(#b-materiales)" fill-opacity="0.92"/>
+  <path d="M13 20.5L31 31L49 20.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M22 15.2L40 25.6" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.1.1 Entidad / Organización y e.firma SAT (Configuración Única) — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); }
+  .method.get { background: #e8f5e9; color: #1b5e20; }
+  .method.post { background: #e3f2fd; color: #0d47a1; }
+  .method.put { background: #fff3e0; color: #e65100; }
+  .method.delete { background: #fdecea; color: #991b1b; }
+  .wireframe-tabs, .sp-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--pjev-borde); padding-bottom: 8px; }
+  .wf-tab, .sp-tab { padding: 6px 14px; font-size: 11.5px; font-weight: 600; border-radius: 5px; border: 1px solid var(--pjev-borde); background: var(--pjev-blanco); cursor: pointer; color: var(--pjev-texto-muted); }
+  .wf-tab.active, .sp-tab.active { background: var(--pjev-verde-oscuro); color: #fff; border-color: var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display: none; }
+  .wf-panel.active, .sp-panel.active { display: block; }
+  .wf-box { border: 1px solid var(--pjev-borde); border-radius: 8px; overflow: hidden; background: var(--pjev-blanco); margin-bottom: 14px; }
+  .wf-bar { background: var(--pjev-blanco); border-bottom: 1px solid var(--pjev-borde); padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--pjev-verde-oscuro); text-transform: uppercase; }
+  .wf-svg-area { background: #f9f9f9; padding: 14px; overflow-x: auto; }
+  .table-wrapper { overflow: auto; max-inline-size: 100%; border-radius: 6px; margin-bottom: 14px; }
+  .table-wrapper table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  .mod-header-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mod-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #e6f4ec; color: #165b36; border: 1px solid #a9dec0; }
+</style>
+</head>
+<body>
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.1 · Identidad</span> ›
+    <span>07.1.1 Entidad / Organización y e.firma SAT (Configuración Única)</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:14px;">
+    <img src="../identidad/subsistemas/catalogos.svg" width="52" height="52" alt="Entidad / Organización y e.firma SAT (Configuración Única)" />
+    <div>
+      <div class="elem-id">07.1.1 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Entidad / Organización y e.firma SAT (Configuración Única)</h1>
+      <p class="elem-desc">Configuración única de la entidad/organización institucional (solo una activa) y carga de archivos .cer y .key/.req con almacenamiento opcional de contraseña cifrada (AES-256-GCM).</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge">Modo A — existe en código (agregar regla entidad única, bandera cli_almacenar_credenciales y validación al vuelo en descargas)</span>
+        <span class="mod-badge">Ruta Front: /cfdi_pjev/identidad/cliente</span>
+        <span class="mod-badge">API: /api/v1/cfdi/clientes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCIÓN GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>Formulario único de configuración de la entidad/organización institucional (solo se permite una entidad activa). Permite capturar todos los datos fiscales (RFC, razón social, régimen 603, domicilio y contacto) y cargar los archivos .cer y .key/.req de la e.firma SAT. El usuario decide explícitamente si desea almacenar la contraseña cifrada (cli_almacenar_credenciales = 1) o no almacenarla (cli_almacenar_credenciales = 0); si elige no almacenarla, cada descarga masiva o manual en la Bóveda volverá a solicitar las credenciales al vuelo y validará que el RFC del certificado coincida exactamente con la entidad configurada.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>CFF</td><td>Art. 17-D</td><td>Custodia y vigencia institucional del certificado de firma electrónica avanzada (e.firma).</td></tr><tr><td>Lineamientos WS Descarga Masiva SAT</td><td>v1.5 · Autenticación WRAP</td><td>Firma XML-DSig estrictamente local con e.firma (.cer y .key/.req); prohibido transmitir llave o contraseña a terceros.</td></tr><tr><td>Estándares SIAF-PJEV</td><td>DOC-02 / DOC-03 / DOC-04 / UI_PJEV</td><td>Prefijo cli_* en todas las columnas, coherencia 1:1 Modelo–SP–REST–Formulario, baja lógica estatus_registro = 0 y componentes PJEV-UI.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Superadministrador (Nivel 1)</strong></td><td>Configurar/actualizar la entidad única, cargar .cer y .key/.req, elegir si almacena contraseña y rotar e.firma.</td><td>Solo 1 entidad activa permitida; nunca se expone cli_key_cifrada ni cli_pass_cifrada por HTTP.</td></tr><tr><td><strong>Administrador Fiscal (Nivel 2)</strong></td><td>Actualizar datos fiscales, rotar archivos .cer/.key/.req y consultar vigencia.</td><td>Sin permiso de baja lógica del registro institucional.</td></tr><tr><td><strong>Operador / Auditor (Niveles 3 y 4)</strong></td><td>Consultar datos de la entidad, si las credenciales están almacenadas y días de vigencia del certificado.</td><td>Solo lectura; sin acceso a escritura ni credenciales.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (<code>cfdi.configuracion_cliente</code> · Prisma: <code>CfdiConfiguracionCliente</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Configuración ÚNICA de entidad (singleton: máximo 1 registro activo estatus_registro = 1). Prefijo estricto cli_* (DOC-02) incluyendo cli_almacenar_credenciales (1=Guardar contraseña cifrada, 0=Solicitar en cada descarga masiva/manual verificando coincidencia con cli_rfc). Cotejo físico: la migración previa 20261117_1230 creó las columnas sin prefijo; homologar con migración controlada o mantener alias en SPs y @map() en Prisma.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>cli_id</code> <span class="badge-req">REQ</span></td><td><code>INT PK</code></td><td><code>SERIAL PRIMARY KEY</code></td><td>Identificador interno de la entidad institucional (solo 1 registro activo permitido).</td></tr><tr><td><code>cli_razon_social</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(250)</code></td><td><code>NOT NULL</code></td><td>Denominación o razón social oficial de la entidad/organización.</td></tr><tr><td><code>cli_rfc</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(13)</code></td><td><code>NOT NULL UNIQUE</code></td><td>RFC institucional en mayúsculas (ej. PJE870101VER); debe coincidir con el certificado cargado.</td></tr><tr><td><code>cli_regimen_fiscal</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(10)</code></td><td><code>NOT NULL DEFAULT '603'</code></td><td>Clave de régimen fiscal SAT (603 Personas Morales con Fines no Lucrativos).</td></tr><tr><td><code>cli_domicilio_cp</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(10)</code></td><td><code>NOT NULL DEFAULT '91090'</code></td><td>Código postal del domicilio fiscal.</td></tr><tr><td><code>cli_domicilio_fiscal</code></td><td><code>VARCHAR(300)</code></td><td><code>NULL</code></td><td>Dirección fiscal completa de la entidad.</td></tr><tr><td><code>cli_correo_contacto</code></td><td><code>VARCHAR(150)</code></td><td><code>NULL</code></td><td>Correo institucional de contacto fiscal.</td></tr><tr><td><code>cli_telefono</code></td><td><code>VARCHAR(30)</code></td><td><code>NULL</code></td><td>Teléfono institucional de contacto.</td></tr><tr><td><code>cli_almacenar_credenciales</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 0 CHECK (cli_almacenar_credenciales IN (0, 1))</code></td><td>1 = Guardar contraseña/llave cifradas en BD; 0 = No guardar contraseña y solicitar credenciales en cada descarga masiva/manual validando coincidencia con cli_rfc.</td></tr><tr><td><code>cli_rfc_certificado</code></td><td><code>VARCHAR(13)</code></td><td><code>NULL</code></td><td>RFC extraído directamente del certificado X.509 (.cer); debe ser igual a cli_rfc.</td></tr><tr><td><code>cli_no_serie_certificado</code></td><td><code>VARCHAR(40)</code></td><td><code>NULL</code></td><td>Número de serie de 20 posiciones del certificado X.509.</td></tr><tr><td><code>cli_emisor_certificado</code></td><td><code>VARCHAR(400)</code></td><td><code>NULL</code></td><td>Resumen del emisor del certificado (SAT / AC UAT).</td></tr><tr><td><code>cli_vigencia_desde</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Inicio de vigencia leído del archivo .cer.</td></tr><tr><td><code>cli_vigencia_hasta</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fin de vigencia del certificado; dispara alerta cuando faltan ≤ 30 días.</td></tr><tr><td><code>cli_es_certificado_prueba</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 0 CHECK (cli_es_certificado_prueba IN (0, 1))</code></td><td>1 = Certificado oficial de pruebas SAT AC UAT; 0 = Producción.</td></tr><tr><td><code>cli_nombre_archivo_cer</code></td><td><code>VARCHAR(200)</code></td><td><code>NULL</code></td><td>Nombre original del archivo .cer cargado.</td></tr><tr><td><code>cli_nombre_archivo_key</code></td><td><code>VARCHAR(200)</code></td><td><code>NULL</code></td><td>Nombre original del archivo .key / .req cargado.</td></tr><tr><td><code>cli_cer_base64</code></td><td><code>TEXT</code></td><td><code>NULL</code></td><td>Certificado público .cer codificado en Base64.</td></tr><tr><td><code>cli_key_cifrada</code></td><td><code>TEXT</code></td><td><code>NULL</code></td><td>Llave privada (.key / .req) cifrada con AES-256-GCM (NULL si no se almacena; nunca se devuelve por API).</td></tr><tr><td><code>cli_pass_cifrada</code></td><td><code>TEXT</code></td><td><code>NULL</code></td><td>Contraseña de e.firma cifrada con AES-256-GCM (NULL si cli_almacenar_credenciales = 0; nunca se devuelve por API).</td></tr><tr><td><code>estatus_registro</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>DEFAULT 1 CHECK (estatus_registro IN (0, 1))</code></td><td>Vigencia del registro: 1 = Activo, 0 = Baja lógica (soft-delete obligatorio DOC-02).</td></tr><tr><td><code>usuario_c</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>Login del usuario autenticado que creó el registro.</td></tr><tr><td><code>fecha_c</code> <span class="badge-req">REQ</span></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL DEFAULT clock_timestamp()</code></td><td>Fecha y hora exacta de creación con zona horaria.</td></tr><tr><td><code>usuario_m</code></td><td><code>VARCHAR(20)</code></td><td><code>NULL</code></td><td>Login del usuario autenticado que realizó la última modificación.</td></tr><tr><td><code>fecha_m</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fecha y hora exacta de la última modificación o baja lógica.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) y Triggers — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('leer', this)">5.1 LEER (cfdi.fn_leer_configuracion_cliente)</button>
+      <button class="sp-tab" onclick="showSP('abc', this)">5.2 ABC (cfdi.fn_abc_configuracion_cliente)</button>
+    </div>
+
+    <div id="sp-leer" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Comportamiento obligatorio (DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_id</code></td><td><code>INT</code></td><td><code>IS NULL</code> = Listado paginado · <code>&gt; 0</code> = Detalle único · <code>&lt; 0</code> = Objeto nuevo con todos los campos del modelo.</td></tr>
+            <tr><td><code>p_busqueda</code></td><td><code>VARCHAR</code></td><td>Filtro opcional de texto libre (ILIKE).</td></tr>
+            
+            <tr><td><code>p_pagina / p_limite</code></td><td><code>INT</code></td><td>Paginación server-side (default página 1, límite 50).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_leer_configuracion_cliente(
+  p_id                   INT DEFAULT NULL,
+  p_busqueda             VARCHAR DEFAULT NULL,
+  p_pagina               INT DEFAULT 1,
+  p_limite               INT DEFAULT 50
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_data  jsonb;
+  v_total INT := 0;
+BEGIN
+  -- 1. OBJETO NUEVO (p_id &lt; 0) — Devuelve todos los campos del modelo inicializados
+  IF p_id IS NOT NULL AND p_id &lt; 0 THEN
+    RETURN jsonb_build_object(
+      'cod_resultado', 0,
+      'msg_resultado', 'Objeto inicial generado.',
+      'data', jsonb_build_object(
+      'cli_id', 0,
+      'cli_razon_social', '',
+      'cli_rfc', '',
+      'cli_regimen_fiscal', '',
+      'cli_domicilio_cp', '',
+      'cli_domicilio_fiscal', '',
+      'cli_correo_contacto', '',
+      'cli_telefono', '',
+      'cli_almacenar_credenciales', 0,
+      'cli_rfc_certificado', '',
+      'cli_no_serie_certificado', '',
+      'cli_emisor_certificado', '',
+      'cli_vigencia_desde', NULL,
+      'cli_vigencia_hasta', NULL,
+      'cli_es_certificado_prueba', 0,
+      'cli_nombre_archivo_cer', '',
+      'cli_nombre_archivo_key', '',
+      'cli_cer_base64', '',
+      'cli_key_cifrada', '',
+      'cli_pass_cifrada', '',
+      'estatus_registro', 1
+      )
+    );
+  END IF;
+
+  -- 2. DETALLE (p_id &gt; 0)
+  IF p_id IS NOT NULL AND p_id &gt; 0 THEN
+    SELECT to_jsonb(t) INTO v_data
+    FROM cfdi.configuracion_cliente t
+    WHERE t.cli_id = p_id AND t.estatus_registro = 1;
+
+    IF v_data IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro no encontrado.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Detalle consultado correctamente.', 'data', v_data);
+  END IF;
+
+  -- 3. LISTADO PAGINADO (p_id IS NULL)
+  SELECT COUNT(*)::INT INTO v_total
+  FROM cfdi.configuracion_cliente t
+  WHERE t.estatus_registro = 1;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(sub)), '[]'::jsonb) INTO v_data
+  FROM (
+    SELECT t.*
+    FROM cfdi.configuracion_cliente t
+    WHERE t.estatus_registro = 1
+    ORDER BY t.cli_id DESC
+    LIMIT p_limite OFFSET GREATEST(0, (p_pagina - 1) * p_limite)
+  ) sub;
+
+  RETURN jsonb_build_object(
+    'cod_resultado', 0,
+    'msg_resultado', 'Listado consultado correctamente.',
+    'data', jsonb_build_object('registros', v_data, 'meta', jsonb_build_object('total', v_total, 'pagina', p_pagina, 'limite', p_limite))
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-abc" class="sp-panel">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Descripción (1:1 con Modelo de Datos · DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_accion</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>1</code> = Alta, <code>2</code> = Cambio, <code>3</code> = Baja lógica (<code>estatus_registro = 0</code>).</td></tr>
+            <tr><td><code>p_id</code></td><td><code>INT</code></td><td>Identificador (<code>cli_id</code>) obligatorio en Cambio (2) y Baja lógica (3).</td></tr>
+            <tr><td><code>p_cli_razon_social</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(250)</code></td><td>Denominación o razón social oficial de la entidad/organización.</td></tr><tr><td><code>p_cli_rfc</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(13)</code></td><td>RFC institucional en mayúsculas (ej. PJE870101VER); debe coincidir con el certificado cargado.</td></tr><tr><td><code>p_cli_regimen_fiscal</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(10)</code></td><td>Clave de régimen fiscal SAT (603 Personas Morales con Fines no Lucrativos).</td></tr><tr><td><code>p_cli_domicilio_cp</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(10)</code></td><td>Código postal del domicilio fiscal.</td></tr><tr><td><code>p_cli_domicilio_fiscal</code></td><td><code>VARCHAR(300)</code></td><td>Dirección fiscal completa de la entidad.</td></tr><tr><td><code>p_cli_correo_contacto</code></td><td><code>VARCHAR(150)</code></td><td>Correo institucional de contacto fiscal.</td></tr><tr><td><code>p_cli_telefono</code></td><td><code>VARCHAR(30)</code></td><td>Teléfono institucional de contacto.</td></tr><tr><td><code>p_cli_almacenar_credenciales</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td>1 = Guardar contraseña/llave cifradas en BD; 0 = No guardar contraseña y solicitar credenciales en cada descarga masiva/manual validando coincidencia con cli_rfc.</td></tr><tr><td><code>p_cli_rfc_certificado</code></td><td><code>VARCHAR(13)</code></td><td>RFC extraído directamente del certificado X.509 (.cer); debe ser igual a cli_rfc.</td></tr><tr><td><code>p_cli_no_serie_certificado</code></td><td><code>VARCHAR(40)</code></td><td>Número de serie de 20 posiciones del certificado X.509.</td></tr><tr><td><code>p_cli_emisor_certificado</code></td><td><code>VARCHAR(400)</code></td><td>Resumen del emisor del certificado (SAT / AC UAT).</td></tr><tr><td><code>p_cli_vigencia_desde</code></td><td><code>TIMESTAMPTZ</code></td><td>Inicio de vigencia leído del archivo .cer.</td></tr><tr><td><code>p_cli_vigencia_hasta</code></td><td><code>TIMESTAMPTZ</code></td><td>Fin de vigencia del certificado; dispara alerta cuando faltan ≤ 30 días.</td></tr><tr><td><code>p_cli_es_certificado_prueba</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td>1 = Certificado oficial de pruebas SAT AC UAT; 0 = Producción.</td></tr><tr><td><code>p_cli_nombre_archivo_cer</code></td><td><code>VARCHAR(200)</code></td><td>Nombre original del archivo .cer cargado.</td></tr><tr><td><code>p_cli_nombre_archivo_key</code></td><td><code>VARCHAR(200)</code></td><td>Nombre original del archivo .key / .req cargado.</td></tr><tr><td><code>p_cli_cer_base64</code></td><td><code>TEXT</code></td><td>Certificado público .cer codificado en Base64.</td></tr><tr><td><code>p_cli_key_cifrada</code></td><td><code>TEXT</code></td><td>Llave privada (.key / .req) cifrada con AES-256-GCM (NULL si no se almacena; nunca se devuelve por API).</td></tr><tr><td><code>p_cli_pass_cifrada</code></td><td><code>TEXT</code></td><td>Contraseña de e.firma cifrada con AES-256-GCM (NULL si cli_almacenar_credenciales = 0; nunca se devuelve por API).</td></tr>
+            <tr><td><code>p_usuario</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td>Login del actor autenticado (extraído del JWT) para <code>usuario_c</code> / <code>usuario_m</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_abc_configuracion_cliente(
+  p_accion                     SMALLINT,       -- 1=Alta, 2=Cambio, 3=Baja lógica
+  p_id                         INT DEFAULT NULL,
+  p_cli_razon_social           VARCHAR(250) DEFAULT NULL,
+  p_cli_rfc                    VARCHAR(13) DEFAULT NULL,
+  p_cli_regimen_fiscal         VARCHAR(10) DEFAULT NULL,
+  p_cli_domicilio_cp           VARCHAR(10) DEFAULT NULL,
+  p_cli_domicilio_fiscal       VARCHAR(300) DEFAULT NULL,
+  p_cli_correo_contacto        VARCHAR(150) DEFAULT NULL,
+  p_cli_telefono               VARCHAR(30) DEFAULT NULL,
+  p_cli_almacenar_credenciales SMALLINT DEFAULT NULL,
+  p_cli_rfc_certificado        VARCHAR(13) DEFAULT NULL,
+  p_cli_no_serie_certificado   VARCHAR(40) DEFAULT NULL,
+  p_cli_emisor_certificado     VARCHAR(400) DEFAULT NULL,
+  p_cli_vigencia_desde         TIMESTAMPTZ DEFAULT NULL,
+  p_cli_vigencia_hasta         TIMESTAMPTZ DEFAULT NULL,
+  p_cli_es_certificado_prueba  SMALLINT DEFAULT NULL,
+  p_cli_nombre_archivo_cer     VARCHAR(200) DEFAULT NULL,
+  p_cli_nombre_archivo_key     VARCHAR(200) DEFAULT NULL,
+  p_cli_cer_base64             TEXT DEFAULT NULL,
+  p_cli_key_cifrada            TEXT DEFAULT NULL,
+  p_cli_pass_cifrada           TEXT DEFAULT NULL,
+  p_usuario                    VARCHAR(20) DEFAULT 'sistema'
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id INT;
+BEGIN
+  -- 1. ALTA (p_accion = 1) — Mapeo 1:1 con todas las columnas de cfdi.configuracion_cliente
+  IF p_accion = 1 THEN
+    INSERT INTO cfdi.configuracion_cliente (
+      cli_razon_social, cli_rfc, cli_regimen_fiscal, cli_domicilio_cp, cli_domicilio_fiscal, cli_correo_contacto, cli_telefono, cli_almacenar_credenciales, cli_rfc_certificado, cli_no_serie_certificado, cli_emisor_certificado, cli_vigencia_desde, cli_vigencia_hasta, cli_es_certificado_prueba, cli_nombre_archivo_cer, cli_nombre_archivo_key, cli_cer_base64, cli_key_cifrada, cli_pass_cifrada,
+      estatus_registro, usuario_c, fecha_c
+    ) VALUES (
+      p_cli_razon_social, p_cli_rfc, p_cli_regimen_fiscal, p_cli_domicilio_cp, p_cli_domicilio_fiscal, p_cli_correo_contacto, p_cli_telefono, p_cli_almacenar_credenciales, p_cli_rfc_certificado, p_cli_no_serie_certificado, p_cli_emisor_certificado, p_cli_vigencia_desde, p_cli_vigencia_hasta, p_cli_es_certificado_prueba, p_cli_nombre_archivo_cer, p_cli_nombre_archivo_key, p_cli_cer_base64, p_cli_key_cifrada, p_cli_pass_cifrada,
+      1, p_usuario, clock_timestamp()
+    ) RETURNING cli_id INTO v_id;
+
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro creado correctamente.', 'data', jsonb_build_object('id', v_id));
+
+  -- 2. CAMBIO (p_accion = 2) — Actualiza atributos recibidos + auditoría (usuario_m, fecha_m)
+  ELSIF p_accion = 2 THEN
+    IF p_id IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Se requiere p_id para modificar.', 'data', NULL);
+    END IF;
+
+    UPDATE cfdi.configuracion_cliente
+    SET
+      cli_razon_social = COALESCE(p_cli_razon_social, cli_razon_social),
+      cli_rfc = COALESCE(p_cli_rfc, cli_rfc),
+      cli_regimen_fiscal = COALESCE(p_cli_regimen_fiscal, cli_regimen_fiscal),
+      cli_domicilio_cp = COALESCE(p_cli_domicilio_cp, cli_domicilio_cp),
+      cli_domicilio_fiscal = COALESCE(p_cli_domicilio_fiscal, cli_domicilio_fiscal),
+      cli_correo_contacto = COALESCE(p_cli_correo_contacto, cli_correo_contacto),
+      cli_telefono = COALESCE(p_cli_telefono, cli_telefono),
+      cli_almacenar_credenciales = COALESCE(p_cli_almacenar_credenciales, cli_almacenar_credenciales),
+      cli_rfc_certificado = COALESCE(p_cli_rfc_certificado, cli_rfc_certificado),
+      cli_no_serie_certificado = COALESCE(p_cli_no_serie_certificado, cli_no_serie_certificado),
+      cli_emisor_certificado = COALESCE(p_cli_emisor_certificado, cli_emisor_certificado),
+      cli_vigencia_desde = COALESCE(p_cli_vigencia_desde, cli_vigencia_desde),
+      cli_vigencia_hasta = COALESCE(p_cli_vigencia_hasta, cli_vigencia_hasta),
+      cli_es_certificado_prueba = COALESCE(p_cli_es_certificado_prueba, cli_es_certificado_prueba),
+      cli_nombre_archivo_cer = COALESCE(p_cli_nombre_archivo_cer, cli_nombre_archivo_cer),
+      cli_nombre_archivo_key = COALESCE(p_cli_nombre_archivo_key, cli_nombre_archivo_key),
+      cli_cer_base64 = COALESCE(p_cli_cer_base64, cli_cer_base64),
+      cli_key_cifrada = COALESCE(p_cli_key_cifrada, cli_key_cifrada),
+      cli_pass_cifrada = COALESCE(p_cli_pass_cifrada, cli_pass_cifrada),
+      usuario_m = p_usuario,
+      fecha_m   = clock_timestamp()
+    WHERE cli_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para modificar.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro actualizado correctamente.', 'data', jsonb_build_object('id', p_id));
+
+  -- 3. BAJA LÓGICA (p_accion = 3) — Prohibido DELETE físico
+  ELSIF p_accion = 3 THEN
+    UPDATE cfdi.configuracion_cliente
+    SET estatus_registro = 0, usuario_m = p_usuario, fecha_m = clock_timestamp()
+    WHERE cli_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para baja lógica.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Baja lógica aplicada correctamente.', 'data', jsonb_build_object('id', p_id));
+  END IF;
+
+  RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Acción no reconocida (use 1=Alta, 2=Cambio, 3=Baja).', 'data', NULL);
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+    
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Módulo NestJS: <code>clientes.module.ts</code>, <code>clientes.controller.ts</code>, <code>clientes.service.ts</code> y <code>dto/crear-clientes.dto.ts</code> + <code>dto/actualizar-clientes.dto.ts</code>. Traducción HTTP oficial DOC-03/04: <code>cod_resultado = 0 → 200/201</code>, <code>-1 → 400/422</code>, <code>-2 → 500</code>.</p>
+    <p style="font-size:12px; color:var(--pjev-texto); background:#f5f0e8; border:1px solid var(--pjev-borde); border-radius:6px; padding:8px 12px;"><strong>Contrato DTO 1:1 con Modelo y SP (<code>CrearCfdiConfiguracionClienteDto</code>):</strong> <code>cli_razon_social</code>, <code>cli_rfc</code>, <code>cli_regimen_fiscal</code>, <code>cli_domicilio_cp</code>, <code>cli_domicilio_fiscal</code>, <code>cli_correo_contacto</code>, <code>cli_telefono</code>, <code>cli_almacenar_credenciales</code>, <code>cli_rfc_certificado</code>, <code>cli_no_serie_certificado</code>, <code>cli_emisor_certificado</code>, <code>cli_vigencia_desde</code>, <code>cli_vigencia_hasta</code>, <code>cli_es_certificado_prueba</code>, <code>cli_nombre_archivo_cer</code>, <code>cli_nombre_archivo_key</code>, <code>cli_cer_base64</code>, <code>cli_key_cifrada</code>, <code>cli_pass_cifrada</code>.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Body / Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/clientes</code></td><td><code>?busqueda=&pagina=1&limite=50</code></td><td>Invoca <code>cfdi.fn_leer_configuracion_cliente(p_id = NULL)</code> — Listado paginado.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/clientes/nuevo</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_leer_configuracion_cliente(p_id = -1)</code> — Objeto inicial con todos los campos del modelo.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/clientes/:id</code></td><td><code>Param :id</code></td><td>Invoca <code>cfdi.fn_leer_configuracion_cliente(p_id = :id)</code> — Detalle de un registro.</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/clientes</code></td><td><code>CrearCfdiConfiguracionClienteDto (19 campos)</code></td><td>Invoca <code>cfdi.fn_abc_configuracion_cliente(p_accion = 1, ...)</code> — Alta validada con todos los campos del modelo.</td></tr><tr><td><span class="method put">PUT</span></td><td><code>/api/v1/cfdi/clientes/:id</code></td><td><code>ActualizarCfdiConfiguracionClienteDto (19 campos)</code></td><td>Invoca <code>cfdi.fn_abc_configuracion_cliente(p_accion = 2, ...)</code> — Cambio de atributos.</td></tr><tr><td><span class="method delete">DELETE</span></td><td><code>/api/v1/cfdi/clientes/:id</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_abc_configuracion_cliente(p_accion = 3, p_id = :id)</code> — Baja lógica (<code>estatus_registro = 0</code>).</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/clientes/cargar-efirma</code></td><td><code>multipart/form-data (.cer, .key/.req, password?, cli_almacenar_credenciales)</code></td><td>Valida que el RFC del .cer coincida con cli_rfc de la entidad, extrae vigencia/serie y guarda cifrado solo si cli_almacenar_credenciales = 1.</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/clientes/validar-efirma-sesion</code></td><td><code>multipart/form-data (.cer, .key/.req, password)</code></td><td>Usado por Descarga Masiva / Manual cuando cli_almacenar_credenciales = 0: valida credenciales al vuelo en memoria y exige coincidencia exacta con cli_rfc de la entidad.</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/clientes/cargar-efirma-prueba-sat</code></td><td><code>—</code></td><td>Descarga desde sat.gob.mx y configura la e.firma oficial de pruebas AC UAT.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MÓDULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI)</div>
+    <ul>
+      <li><strong>Lectura y Filtrado:</strong> <code>SiafPageHeader</code> + <code>SiafGridToolbar</code> + <code>SiafDataGrid</code> con ordenamiento, paginación server-side y estado vacío estándar (<code>FB-08</code>).</li>
+      <li><strong>Escritura (ABC):</strong> <code>SiafModal</code> (Alta/Cambio) con <code>SiafFormGroup</code>, <code>SiafInput</code>/<code>SiafSelect</code>, botones <code>SiafButton</code> (<code>primary</code> / <code>ghost</code>) y confirmación destructiva (<code>FB-06</code>) para baja lógica.</li>
+      <li><strong>Notificaciones:</strong> Toda respuesta del SP se comunica con <code>useSiafToast()</code> (<code>success</code> si <code>cod_resultado = 0</code>, <code>warning</code> si <code>-1</code>, <code>error</code> si <code>-2</code>).</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (UI / WIREFRAMES PJEV-UI) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Normativa PJEV-UI)</div>
+    <div class="wireframe-tabs">
+      <button class="wf-tab active" onclick="showWF('p1', this)">Ficha Entidad Única (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p2', this)">Ficha Entidad Única (Ejemplos)</button>
+      <button class="wf-tab" onclick="showWF('p3', this)">Edición y Archivos .cer/.key (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p4', this)">Edición y Archivos .cer/.key (Ejemplos)</button>
+    </div>
+
+    <div id="wf-p1" class="wf-panel active">
+      <div class="wf-box"><div class="wf-bar"><span>SiafCard — Ficha Única de Cliente y e.firma SAT (Variables)</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 430" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="430" fill="#F5F0E8"/>
+  <!-- SiafPageHeader -->
+  <rect x="20" y="14" width="880" height="58" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="36" y="37" font-size="15" font-weight="bold" fill="#183125">Cliente y Credenciales SAT — Entidad Única (Variables)</text>
+  <text x="36" y="55" font-size="10" fill="#5A5A5A">Panel / Identidad / Cliente y Credenciales SAT (basado en SiafCard + DatoCliente del código fuente actual)</text>
+  <rect x="526" y="26" width="84" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="568" y="46" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#5A5A5A">Regresar</text>
+  <rect x="618" y="26" width="154" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <text x="695" y="46" text-anchor="middle" font-size="10" font-weight="bold" fill="#183125">Cargar e.firma prueba SAT</text>
+  <rect x="780" y="26" width="106" height="32" rx="6" fill="#183125"/>
+  <text x="833" y="46" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF">Editar cliente</text>
+
+  <!-- SiafCard Principal -->
+  <rect x="20" y="82" width="880" height="334" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <!-- Cabecera Entidad -->
+  <rect x="38" y="96" width="44" height="44" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <text x="60" y="124" text-anchor="middle" font-size="18" fill="#183125">🏛</text>
+  <text x="94" y="114" font-size="14" font-weight="bold" fill="#183125">{cli_razon_social}</text>
+  <text x="94" y="131" font-size="10.5" fill="#5A5A5A">Ente público contribuyente (Entidad Única) y certificado FIEL configurado para servicios del SAT</text>
+  <rect x="742" y="102" width="140" height="24" rx="12" fill="#e6f4ec"/>
+  <text x="812" y="118" text-anchor="middle" font-size="10" font-weight="bold" fill="#165b36">e.firma Configurada</text>
+  <line x1="38" y1="150" x2="882" y2="150" stroke="#E8E1D5"/>
+
+  <!-- Bloque 1: Datos Fiscales del Cliente -->
+  <text x="38" y="168" font-size="10" font-weight="bold" fill="#183125">DATOS FISCALES DEL CLIENTE</text>
+  <rect x="38" y="176" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="191" font-size="9" font-weight="bold" fill="#5A5A5A">RFC INSTITUCIONAL</text>
+  <text x="50" y="208" font-size="11" font-family="monospace" font-weight="bold" fill="#183125">{cli_rfc}</text>
+
+  <rect x="466" y="176" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="191" font-size="9" font-weight="bold" fill="#5A5A5A">RÉGIMEN FISCAL / CÓDIGO POSTAL</text>
+  <text x="478" y="208" font-size="11" font-family="monospace" fill="#183125">{cli_regimen_fiscal} · CP {cli_domicilio_cp}</text>
+
+  <rect x="38" y="222" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="237" font-size="9" font-weight="bold" fill="#5A5A5A">CORREO ELECTRÓNICO DE CONTACTO</text>
+  <text x="50" y="254" font-size="10.5" fill="#1A1A1A">{cli_correo_contacto}</text>
+
+  <rect x="466" y="222" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="237" font-size="9" font-weight="bold" fill="#5A5A5A">TELÉFONO / DOMICILIO FISCAL</text>
+  <text x="478" y="254" font-size="10.5" fill="#1A1A1A">{cli_telefono} · {cli_domicilio_fiscal}</text>
+
+  <!-- Bloque 2: Certificado e.firma SAT Asociado -->
+  <text x="38" y="280" font-size="10" font-weight="bold" fill="#183125">CERTIFICADO e.firma SAT ASOCIADO</text>
+  <rect x="38" y="288" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="303" font-size="9" font-weight="bold" fill="#5A5A5A">RFC Y TIPO DE CERTIFICADO</text>
+  <text x="50" y="320" font-size="10.5" font-family="monospace" font-weight="bold" fill="#165b36">{cli_rfc_certificado} · {cli_es_certificado_prueba}</text>
+
+  <rect x="466" y="288" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="303" font-size="9" font-weight="bold" fill="#5A5A5A">NÚMERO DE SERIE DEL CERTIFICADO</text>
+  <text x="478" y="320" font-size="10.5" font-family="monospace" fill="#183125">{cli_no_serie_certificado}</text>
+
+  <rect x="38" y="334" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="349" font-size="9" font-weight="bold" fill="#5A5A5A">AUTORIDAD CERTIFICADORA EMISORA</text>
+  <text x="50" y="366" font-size="10" fill="#1A1A1A">{cli_emisor_certificado}</text>
+
+  <rect x="466" y="334" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="349" font-size="9" font-weight="bold" fill="#5A5A5A">VIGENCIA / ARCHIVOS (.cer / .key) / CUSTODIA</text>
+  <text x="478" y="366" font-size="9.5" fill="#183125">{cli_vigencia_desde} al {cli_vigencia_hasta} ({cli_nombre_archivo_cer} / {cli_nombre_archivo_key})</text>
+
+  <!-- ActionBar -->
+  <line x1="20" y1="382" x2="900" y2="382" stroke="#D4C9B5"/>
+  <rect x="698" y="388" width="184" height="24" rx="5" fill="#183125"/>
+  <text x="790" y="404" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFFFFF">Editar cliente y credenciales</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p2" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafCard — Ficha Única de Cliente y e.firma SAT (Ejemplos)</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 430" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="430" fill="#F5F0E8"/>
+  <!-- SiafPageHeader -->
+  <rect x="20" y="14" width="880" height="58" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="36" y="37" font-size="15" font-weight="bold" fill="#183125">Cliente y Credenciales SAT — Entidad Única (Ejemplos)</text>
+  <text x="36" y="55" font-size="10" fill="#5A5A5A">Panel / Identidad / Cliente y Credenciales SAT (basado en SiafCard + DatoCliente del código fuente actual)</text>
+  <rect x="526" y="26" width="84" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="568" y="46" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#5A5A5A">Regresar</text>
+  <rect x="618" y="26" width="154" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <text x="695" y="46" text-anchor="middle" font-size="10" font-weight="bold" fill="#183125">Cargar e.firma prueba SAT</text>
+  <rect x="780" y="26" width="106" height="32" rx="6" fill="#183125"/>
+  <text x="833" y="46" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF">Editar cliente</text>
+
+  <!-- SiafCard Principal -->
+  <rect x="20" y="82" width="880" height="334" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <!-- Cabecera Entidad -->
+  <rect x="38" y="96" width="44" height="44" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <text x="60" y="124" text-anchor="middle" font-size="18" fill="#183125">🏛</text>
+  <text x="94" y="114" font-size="14" font-weight="bold" fill="#183125">PODER JUDICIAL DEL ESTADO DE VERACRUZ</text>
+  <text x="94" y="131" font-size="10.5" fill="#5A5A5A">Ente público contribuyente (Entidad Única) y certificado FIEL configurado para servicios del SAT</text>
+  <rect x="742" y="102" width="140" height="24" rx="12" fill="#e6f4ec"/>
+  <text x="812" y="118" text-anchor="middle" font-size="10" font-weight="bold" fill="#165b36">e.firma Configurada</text>
+  <line x1="38" y1="150" x2="882" y2="150" stroke="#E8E1D5"/>
+
+  <!-- Bloque 1: Datos Fiscales del Cliente -->
+  <text x="38" y="168" font-size="10" font-weight="bold" fill="#183125">DATOS FISCALES DEL CLIENTE</text>
+  <rect x="38" y="176" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="191" font-size="9" font-weight="bold" fill="#5A5A5A">RFC INSTITUCIONAL</text>
+  <text x="50" y="208" font-size="11" font-family="monospace" font-weight="bold" fill="#183125">PJE870101VER</text>
+
+  <rect x="466" y="176" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="191" font-size="9" font-weight="bold" fill="#5A5A5A">RÉGIMEN FISCAL / CÓDIGO POSTAL</text>
+  <text x="478" y="208" font-size="11" font-family="monospace" fill="#183125">603 · CP 91090</text>
+
+  <rect x="38" y="222" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="237" font-size="9" font-weight="bold" fill="#5A5A5A">CORREO ELECTRÓNICO DE CONTACTO</text>
+  <text x="50" y="254" font-size="10.5" fill="#1A1A1A">fiscal@pjeveracruz.gob.mx</text>
+
+  <rect x="466" y="222" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="237" font-size="9" font-weight="bold" fill="#5A5A5A">TELÉFONO / DOMICILIO FISCAL</text>
+  <text x="478" y="254" font-size="10.5" fill="#1A1A1A">228-842-2800 · Av. Lázaro Cárdenas 373, Xalapa, Ver.</text>
+
+  <!-- Bloque 2: Certificado e.firma SAT Asociado -->
+  <text x="38" y="280" font-size="10" font-weight="bold" fill="#183125">CERTIFICADO e.firma SAT ASOCIADO</text>
+  <rect x="38" y="288" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="303" font-size="9" font-weight="bold" fill="#5A5A5A">RFC Y TIPO DE CERTIFICADO</text>
+  <text x="50" y="320" font-size="10.5" font-family="monospace" font-weight="bold" fill="#165b36">PJE870101VER · Producción SAT</text>
+
+  <rect x="466" y="288" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="303" font-size="9" font-weight="bold" fill="#5A5A5A">NÚMERO DE SERIE DEL CERTIFICADO</text>
+  <text x="478" y="320" font-size="10.5" font-family="monospace" fill="#183125">00001000000704128910</text>
+
+  <rect x="38" y="334" width="414" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="50" y="349" font-size="9" font-weight="bold" fill="#5A5A5A">AUTORIDAD CERTIFICADORA EMISORA</text>
+  <text x="50" y="366" font-size="10" fill="#1A1A1A">AC del Servicio de Administración Tributaria (SAT)</text>
+
+  <rect x="466" y="334" width="416" height="40" rx="6" fill="#FAFAFA" stroke="#E8E1D5"/>
+  <text x="478" y="349" font-size="9" font-weight="bold" fill="#5A5A5A">VIGENCIA / ARCHIVOS (.cer / .key) / CUSTODIA</text>
+  <text x="478" y="366" font-size="9.5" fill="#183125">2024-10-14 al 2028-10-14 (pjev.cer / pjev.key) · Pedir al descargar</text>
+
+  <!-- ActionBar -->
+  <line x1="20" y1="382" x2="900" y2="382" stroke="#D4C9B5"/>
+  <rect x="698" y="388" width="184" height="24" rx="5" fill="#183125"/>
+  <text x="790" y="404" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFFFFF">Editar cliente y credenciales</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p3" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafCard — Edición Fiscal y Carga de Archivos .cer / .key (Variables)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 470" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="470" fill="#F5F0E8"/>
+  <!-- Card 1: Datos Fiscales del Cliente (accentTop dorado) -->
+  <rect x="20" y="14" width="880" height="238" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="14" width="880" height="5" rx="3" fill="#C8A03F"/>
+  <text x="38" y="40" font-size="13.5" font-weight="bold" fill="#183125">Datos Fiscales del Cliente — Entidad Única (Variables)</text>
+
+  <text x="38" y="62" font-size="10" font-weight="bold" fill="#1A1A1A">Razón Social *</text>
+  <rect x="38" y="68" width="844" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="86" font-size="11" fill="#183125">{@p_cli_razon_social}</text>
+
+  <text x="38" y="114" font-size="10" font-weight="bold" fill="#1A1A1A">RFC *</text>
+  <rect x="38" y="120" width="410" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="138" font-size="11" font-family="monospace" fill="#183125">{@p_cli_rfc}</text>
+
+  <text x="466" y="114" font-size="10" font-weight="bold" fill="#1A1A1A">Régimen Fiscal *</text>
+  <rect x="466" y="120" width="200" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="476" y="138" font-size="11" fill="#183125">{@p_cli_regimen_fiscal}</text>
+
+  <text x="682" y="114" font-size="10" font-weight="bold" fill="#1A1A1A">C.P. Fiscal *</text>
+  <rect x="682" y="120" width="200" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="692" y="138" font-size="11" fill="#183125">{@p_cli_domicilio_cp}</text>
+
+  <text x="38" y="166" font-size="10" font-weight="bold" fill="#1A1A1A">Correo Electrónico</text>
+  <rect x="38" y="172" width="410" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="190" font-size="11" fill="#183125">{@p_cli_correo_contacto}</text>
+
+  <text x="466" y="166" font-size="10" font-weight="bold" fill="#1A1A1A">Teléfono</text>
+  <rect x="466" y="172" width="416" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="476" y="190" font-size="11" fill="#183125">{@p_cli_telefono}</text>
+
+  <text x="38" y="216" font-size="10" font-weight="bold" fill="#1A1A1A">Domicilio Fiscal</text>
+  <rect x="38" y="222" width="844" height="24" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="238" font-size="10.5" fill="#183125">{@p_cli_domicilio_fiscal}</text>
+
+  <!-- Card 2: Certificados e.firma SAT (Manejo de Archivos real) -->
+  <rect x="20" y="262" width="880" height="194" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="38" y="286" font-size="13.5" font-weight="bold" fill="#183125">Certificados e.firma SAT — Manejo de Archivos (.cer y .key / .req)</text>
+  <text x="38" y="302" font-size="9.5" fill="#5A5A5A">La llave privada (.key / .req) y contraseña se validan criptográficamente contra el .cer y el RFC de la entidad. Almacenamiento cifrado AES-256-GCM opcional.</text>
+
+  <!-- Input File 1: Certificado .cer -->
+  <text x="38" y="324" font-size="10" font-weight="bold" fill="#1A1A1A">Certificado (.cer)</text>
+  <rect x="38" y="330" width="272" height="32" rx="5" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <rect x="42" y="334" width="110" height="24" rx="4" fill="#183125"/>
+  <text x="97" y="350" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#FFFFFF">Seleccionar .cer</text>
+  <text x="158" y="350" font-size="9.5" font-family="monospace" fill="#183125">{archivo .cer}</text>
+
+  <!-- Input File 2: Llave Privada .key / .req -->
+  <text x="324" y="324" font-size="10" font-weight="bold" fill="#1A1A1A">Llave Privada (.key / .req)</text>
+  <rect x="324" y="330" width="276" height="32" rx="5" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <rect x="328" y="334" width="110" height="24" rx="4" fill="#183125"/>
+  <text x="383" y="350" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#FFFFFF">Seleccionar .key</text>
+  <text x="444" y="350" font-size="9.5" font-family="monospace" fill="#183125">{archivo .key / .req}</text>
+
+  <!-- Password input -->
+  <text x="614" y="324" font-size="10" font-weight="bold" fill="#1A1A1A">Contraseña de e.firma</text>
+  <rect x="614" y="330" width="268" height="32" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="624" y="350" font-size="10.5" fill="#5A5A5A">{@p_cli_pass_cifrada}</text>
+
+  <!-- Checkbox almacenar credenciales -->
+  <rect x="38" y="374" width="844" height="30" rx="5" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <rect x="48" y="382" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#183125" stroke-width="1.5"/>
+  <text x="70" y="393" font-size="10" font-weight="bold" fill="#183125">{@p_cli_almacenar_credenciales} — Almacenar contraseña cifrada (0 = Pedir en cada descarga, 1 = Guardar AES-256-GCM)</text>
+
+  <!-- ActionBar -->
+  <line x1="20" y1="414" x2="900" y2="414" stroke="#D4C9B5"/>
+  <rect x="650" y="422" width="102" height="26" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="701" y="439" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#5A5A5A">Cancelar</text>
+  <rect x="762" y="422" width="120" height="26" rx="5" fill="#183125"/>
+  <text x="822" y="439" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF">Guardar cambios</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p4" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafCard — Edición Fiscal y Carga de Archivos .cer / .key (Ejemplos)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 470" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="470" fill="#F5F0E8"/>
+  <!-- Card 1: Datos Fiscales del Cliente (accentTop dorado) -->
+  <rect x="20" y="14" width="880" height="238" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="14" width="880" height="5" rx="3" fill="#C8A03F"/>
+  <text x="38" y="40" font-size="13.5" font-weight="bold" fill="#183125">Datos Fiscales del Cliente — Entidad Única (Ejemplos)</text>
+
+  <text x="38" y="62" font-size="10" font-weight="bold" fill="#1A1A1A">Razón Social *</text>
+  <rect x="38" y="68" width="844" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="86" font-size="11" fill="#183125">PODER JUDICIAL DEL ESTADO DE VERACRUZ</text>
+
+  <text x="38" y="114" font-size="10" font-weight="bold" fill="#1A1A1A">RFC *</text>
+  <rect x="38" y="120" width="410" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="138" font-size="11" font-family="monospace" fill="#183125">PJE870101VER</text>
+
+  <text x="466" y="114" font-size="10" font-weight="bold" fill="#1A1A1A">Régimen Fiscal *</text>
+  <rect x="466" y="120" width="200" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="476" y="138" font-size="11" fill="#183125">603</text>
+
+  <text x="682" y="114" font-size="10" font-weight="bold" fill="#1A1A1A">C.P. Fiscal *</text>
+  <rect x="682" y="120" width="200" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="692" y="138" font-size="11" fill="#183125">91090</text>
+
+  <text x="38" y="166" font-size="10" font-weight="bold" fill="#1A1A1A">Correo Electrónico</text>
+  <rect x="38" y="172" width="410" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="190" font-size="11" fill="#183125">fiscal@pjeveracruz.gob.mx</text>
+
+  <text x="466" y="166" font-size="10" font-weight="bold" fill="#1A1A1A">Teléfono</text>
+  <rect x="466" y="172" width="416" height="28" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="476" y="190" font-size="11" fill="#183125">228-842-2800</text>
+
+  <text x="38" y="216" font-size="10" font-weight="bold" fill="#1A1A1A">Domicilio Fiscal</text>
+  <rect x="38" y="222" width="844" height="24" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="48" y="238" font-size="10.5" fill="#183125">Av. Lázaro Cárdenas 373, Col. El Mirador, Xalapa, Ver.</text>
+
+  <!-- Card 2: Certificados e.firma SAT (Manejo de Archivos real) -->
+  <rect x="20" y="262" width="880" height="194" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="38" y="286" font-size="13.5" font-weight="bold" fill="#183125">Certificados e.firma SAT — Manejo de Archivos (.cer y .key / .req)</text>
+  <text x="38" y="302" font-size="9.5" fill="#5A5A5A">La llave privada (.key / .req) y contraseña se validan criptográficamente contra el .cer y el RFC de la entidad. Almacenamiento cifrado AES-256-GCM opcional.</text>
+
+  <!-- Input File 1: Certificado .cer -->
+  <text x="38" y="324" font-size="10" font-weight="bold" fill="#1A1A1A">Certificado (.cer)</text>
+  <rect x="38" y="330" width="272" height="32" rx="5" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <rect x="42" y="334" width="110" height="24" rx="4" fill="#183125"/>
+  <text x="97" y="350" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#FFFFFF">Seleccionar .cer</text>
+  <text x="158" y="350" font-size="9.5" font-family="monospace" fill="#183125">00001000000704128910.cer</text>
+
+  <!-- Input File 2: Llave Privada .key / .req -->
+  <text x="324" y="324" font-size="10" font-weight="bold" fill="#1A1A1A">Llave Privada (.key / .req)</text>
+  <rect x="324" y="330" width="276" height="32" rx="5" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <rect x="328" y="334" width="110" height="24" rx="4" fill="#183125"/>
+  <text x="383" y="350" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#FFFFFF">Seleccionar .key</text>
+  <text x="444" y="350" font-size="9.5" font-family="monospace" fill="#183125">Claveprivada_FIEL_PJE870101VER.key</text>
+
+  <!-- Password input -->
+  <text x="614" y="324" font-size="10" font-weight="bold" fill="#1A1A1A">Contraseña de e.firma</text>
+  <rect x="614" y="330" width="268" height="32" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="624" y="350" font-size="10.5" fill="#5A5A5A">•••••••••••• (opcional)</text>
+
+  <!-- Checkbox almacenar credenciales -->
+  <rect x="38" y="374" width="844" height="30" rx="5" fill="#F5F0E8" stroke="#D4C9B5"/>
+  <rect x="48" y="382" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#183125" stroke-width="1.5"/>
+  <text x="70" y="393" font-size="10" font-weight="bold" fill="#183125">Almacenar contraseña cifrada en BD (cli_almacenar_credenciales = 0 · Si no se marca, se pedirá en cada descarga validando RFC de la entidad)</text>
+
+  <!-- ActionBar -->
+  <line x1="20" y1="414" x2="900" y2="414" stroke="#D4C9B5"/>
+  <rect x="650" y="422" width="102" height="26" rx="5" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="701" y="439" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#5A5A5A">Cancelar</text>
+  <rect x="762" y="422" width="120" height="26" rx="5" fill="#183125"/>
+  <text x="822" y="439" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF">Guardar cambios</text>
+</svg></div></div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRÍTICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-CLI-01</code></td><td>Entidad Única (Singleton): solo puede existir 1 registro activo (estatus_registro = 1) en cfdi.configuracion_cliente; si ya existe, se rechaza un segundo Alta (cod_resultado = -1) y el formulario abre en modo edición.</td><td>Evita configuraciones duplicadas de la dependencia.</td><td>PostgreSQL (fn_abc_configuracion_cliente)</td></tr><tr><td><code>RN-CLI-02</code></td><td>Coincidencia estricta con la entidad: tanto al cargar .cer/.key/.req en configuración como al solicitar credenciales al vuelo en Descarga Masiva o Manual, el RFC extraído del certificado debe ser idéntico a cli_rfc.</td><td>Impide usar e.firmas de terceros o de otra dependencia.</td><td>Backend + PostgreSQL</td></tr><tr><td><code>RN-CLI-03</code></td><td>Almacenamiento opcional de contraseña: si cli_almacenar_credenciales = 0, cli_pass_cifrada permanece NULL y cada Descarga Masiva o Manual en Bóveda (07.2.1) solicita credenciales temporales en memoria volátil (.fill(0) al concluir).</td><td>Cumple políticas de seguridad cuando la dependencia prohíbe guardar contraseñas de e.firma.</td><td>Backend + Bóveda (07.2.1)</td></tr><tr><td><code>RN-CLI-04</code></td><td>Si cli_vigencia_hasta <= CURRENT_DATE + 30 días, mostrar SiafBadge warning y notificación con useSiafToast().</td><td>Evita interrupción de descargas SAT.</td><td>PostgreSQL + Frontend PJEV-UI</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACIÓN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración (Impacto Transversal y Minería de Procesos)</div>
+    <p>Define la entidad única institucional para la Bóveda (07.2.1): provee cli_rfc para validación Art. 29-A y controla si las descargas masiva/manual usan credenciales cifradas o solicitan .cer/.key/.req + contraseña al vuelo. Toda operación de escritura registra evento en <code>auditoria.bitacora_auditoria</code> con tabla, ID, acción, valores JSON anterior/nuevo, <code>usuario_c</code> y fecha <code>TIMESTAMPTZ</code>.</p>
+  </div>
+
+  <!-- 11. AFECTACIÓN CONTABLE (CONAC) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Aplica</th><th>Descripción Contable</th></tr></thead>
+        <tbody><tr><td><strong>NO</strong></td><td>Configuración fiscal única de la entidad sin afectación contable ni presupuestal.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 12. HISTORIAL DE CAMBIOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">12</span> Historial de Cambios</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Fecha</th><th>Versión</th><th>Descripción del Cambio</th><th>Autor</th></tr></thead>
+        <tbody>
+          <tr><td>28/11/2026</td><td>1.1</td><td>Alineación estricta a DOC-02 (nomenclatura prefijada + 5 columnas de auditoría), DOC-03 (fn_leer/fn_abc con SQL completo), DOC-04 (6 rutas REST) y UI_PJEV (4 wireframes SVG).</td><td>Arquitectura SIAF-PJEV</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANEXOS DE IMPRESIÓN OBLIGATORIOS (DOC-08) -->
+  <div id="module-flowchart" style="display:none;">
+    <h3>Anexo 1 · Diagrama Interfuncional — 07.1.1 Entidad / Organización y e.firma SAT (Configuración Única)</h3>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 140" width="100%">
+      <rect x="10" y="10" width="740" height="120" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <rect x="30" y="45" width="190" height="48" rx="6" fill="#F5F0E8" stroke="#183125"/><text x="125" y="73" text-anchor="middle" font-size="11" fill="#183125">1. UI PJEV-UI (/cfdi_pjev/identidad/cliente)</text>
+      <rect x="275" y="45" width="200" height="48" rx="6" fill="#e6f4ec" stroke="#183125"/><text x="375" y="73" text-anchor="middle" font-size="11" fill="#183125">2. REST (/api/v1/cfdi/clientes)</text>
+      <rect x="530" y="45" width="200" height="48" rx="6" fill="#fef6e4" stroke="#DEAC50"/><text x="630" y="73" text-anchor="middle" font-size="11" fill="#183125">3. SP (cfdi.fn_leer_configuracion_cliente / ABC)</text>
+    </svg>
+  </div>
+  <div id="module-process-table" style="display:none;">
+    <h3>Anexo 2 · Flujograma de Procesos y Descripción — 07.1.1</h3>
+    <table class="props-table">
+      <thead><tr><th>Paso</th><th>Capa</th><th>Actividad</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Frontend (PJEV-UI)</td><td>Captura filtros o formulario en <code>/cfdi_pjev/identidad/cliente</code> usando tokens <code>--pjev-*</code>.</td></tr>
+        <tr><td>2</td><td>Backend (NestJS)</td><td>Valida JWT, permisos y DTOs; invoca <code>$queryRaw</code> hacia PostgreSQL y traduce <code>cod_resultado</code> a HTTP.</td></tr>
+        <tr><td>3</td><td>PostgreSQL</td><td>Ejecuta <code>cfdi.fn_leer_configuracion_cliente</code> / <code>cfdi.fn_abc_configuracion_cliente</code> sobre <code>cfdi.configuracion_cliente</code> con auditoría y baja lógica.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function showWF(id, btn) {
+    document.querySelectorAll('.wf-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.wf-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('wf-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+  function showSP(id, btn) {
+    document.querySelectorAll('.sp-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.sp-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('sp-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

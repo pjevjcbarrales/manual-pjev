@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.0.2 Panel Principal y Navegación (PM-01) — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .mod-header-badges { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .mod-badge { font-size:10px; font-weight:700; padding:3px 10px; border-radius:10px; }
+  .badge-a { background:#e6f4ec; color:#165b36; border:1px solid #a9dec0; }
+  .badge-s { background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; }
+  .badge-w { background:#fef6e4; color:#8a5a00; border:1px solid #f3d08a; }
+  .method { font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; font-family:var(--font-mono); }
+  .method.get { background:#e8f5e9; color:#1b5e20; }
+  .wf-tabs, .sp-tabs { display:flex; gap:6px; border-bottom:2px solid var(--pjev-borde); margin-bottom:14px; flex-wrap:wrap; }
+  .wf-tab, .sp-tab { padding:7px 14px; border:none; background:transparent; cursor:pointer; color:var(--pjev-texto-muted); font-size:12px; font-weight:700; border-bottom:2px solid transparent; margin-bottom:-2px; }
+  .wf-tab.active, .sp-tab.active { color:var(--pjev-verde-oscuro); border-bottom-color:var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display:none; }
+  .wf-panel.active, .sp-panel.active { display:block; }
+  .wf-box { border:1px solid var(--pjev-borde); border-radius:8px; overflow:hidden; background:var(--pjev-blanco); margin-bottom:16px; }
+  .wf-bar { background:var(--pjev-blanco); border-bottom:1px solid var(--pjev-borde); padding:8px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .wf-bar-label { font-size:11px; font-weight:700; color:var(--pjev-verde-oscuro); text-transform:uppercase; }
+  .table-wrapper { overflow:auto; max-inline-size:100%; border-radius:6px; margin-bottom:14px; }
+  .table-wrapper table { border-collapse:separate; border-spacing:0; width:100%; }
+  .siaf-topbar { height:56px; background:var(--pjev-verde-oscuro); color:#fff; display:flex; align-items:center; justify-content:space-between; padding:0 18px; gap:12px; }
+  .tb-pill-ok { background:#1f7a4c; color:#fff; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
+  .tb-avatar { width:28px; height:28px; border-radius:50%; background:var(--pjev-dorado); color:#183125; font-weight:800; font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
+  .pm01-card { background:var(--pjev-blanco); border:1px solid var(--pjev-borde); border-top:3px solid var(--pjev-verde-oscuro); border-radius:8px; padding:14px; }
+  .pm01-card.super { border-top-color:var(--pjev-dorado); background:#fffdf7; }
+  .acc-box { background:var(--pjev-blanco); border:1px solid var(--pjev-borde); border-radius:8px; overflow:hidden; margin-bottom:10px; }
+  .acc-head { padding:10px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--pjev-borde); background:#fafafa; }
+  .acc-body { padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px; }
+  .mod-link { display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border:1px solid var(--pjev-borde); border-radius:6px; background:var(--pjev-blanco); font-size:11.5px; font-weight:600; text-decoration:none; color:var(--pjev-texto); }
+  .mod-link:hover { border-color:var(--pjev-verde-oscuro); color:var(--pjev-verde-oscuro); }
+</style>
+</head>
+<body>
+
+<div style="position:fixed; top:20px; right:45px; display:flex; gap:8px; z-index:9999;">
+  <a href="../identidad/index.html" style="padding:6px 12px; font-size:11px; font-weight:700; text-decoration:none; border:1px solid var(--pjev-borde); border-radius:6px; background:#fff; color:var(--pjev-verde-oscuro);">Identidad Visual</a>
+  <button style="padding:6px 12px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid var(--pjev-borde); border-radius:6px; background:#fff; color:var(--pjev-verde-oscuro);" onclick="window.print()">Imprimir</button>
+</div>
+
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.0 · Acceso y General</span> ›
+    <span>07.0.2 Panel Principal y Navegación (PM-01)</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:16px;">
+    <img src="../identidad/administrador-cfdi.svg" width="56" height="56" alt="Administrador de CFDI" />
+    <div>
+      <div class="elem-id">07.0.2 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Panel Principal y Navegación Dinámica (PM-01)</h1>
+      <p class="elem-desc">Página principal autenticada del sistema <strong>Administrador de CFDI</strong> (<code>/cfdi_pjev</code>) bajo patrón oficial <strong>UI_PJEV PM-01</strong> (sin KPIs genéricos deprecados), con Topbar institucional, vista Mosaico/Detalles y árbol dinámico de los <strong>5 bloques operativos (17 módulos)</strong> más el acceso exclusivo a <strong>Configuración Inicial (07.0.3)</strong> para el Superadministrador.</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge badge-a">DOC-08 Estricto (12 secciones)</span>
+        <span class="mod-badge badge-s">UI_PJEV · PM-01</span>
+        <span class="mod-badge badge-w">Ruta: /cfdi_pjev</span>
+        <span class="mod-badge badge-a">Estado: Modo A — homologar a 5 bloques + 07.0.3</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCION GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>El Panel Principal es el punto de entrada tras autenticarse en <a href="07.0.1-acceso-login.html"><strong>07.0.1 · Acceso y Login (PM-05)</strong></a>. Construye dinámicamente el menú y las tarjetas de acceso a partir de las tablas reales de navegación y permisos (<code>nav.catalogo_sistemas</code>, <code>nav.catalogo_subsistemas</code>, <code>nav.catalogo_modulos</code> y asignaciones por rol/usuario), mostrando únicamente los bloques y módulos autorizados para el usuario autenticado.</p>
+    <p>Cumpliendo <code>UI_PJEV PM-01</code>, <strong>no incluye dashboards de KPIs genéricos</strong>: muestra el Topbar verde institucional (con Ejercicio activo, avatar dorado y menú engrane), el banner blanco de bienvenida, el conmutador <strong>Mosaico / Detalles</strong> y los 5 bloques funcionales: <strong>07.1 Identidad</strong>, <strong>07.2 Administrador de XML</strong>, <strong>07.3 Herramientas</strong>, <strong>07.4 Tesorería</strong> y <strong>07.5 Informes</strong>. Exclusivamente cuando <code>rol_nivel = 1</code> (Superadministrador), habilita además el acceso a <a href="07.0.3-configuracion-inicial.html"><strong>07.0.3 · Configuración Inicial</strong></a>.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>Estándar UI_PJEV</td><td>Patrón PM-01 · Panel Principal</td><td>Topbar institucional, banner de bienvenida, alternancia Mosaico/Detalles (<code>localStorage('siaf-panel-vista')</code>), estado vacío estándar y <code>PanelSkeleton</code> durante carga; prohibidos KPIs genéricos en inicio.</td></tr>
+          <tr><td>Arquitectura RBAC SIAF-PJEV</td><td>Esquema <code>nav.*</code></td><td>Navegación dinámica gobernada por <code>catalogo_sistemas → catalogo_subsistemas → catalogo_modulos</code> y control de caché vía <code>permisos_usuario_version</code>.</td></tr>
+          <tr><td>Estándares DOC-02 / DOC-03 / DOC-04</td><td>Nomenclatura, SPs y REST</td><td>Lectura centralizada en <code>nav.fn_leer_menu_cfdi</code> con códigos <code>0 / -1 / -2</code> y baja lógica <code>estatus_registro = 1</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Superadministrador (Nivel 1)</strong></td><td>Visualiza los 5 bloques operativos y, de forma exclusiva, el acceso a <strong>07.0.3 · Configuración Inicial</strong> (en Topbar engrane y tarjeta dorada).</td><td>Toda navegación queda filtrada por ejercicio fiscal activo.</td></tr>
+          <tr><td><strong>Administrador Fiscal / Operador / Auditor (Niveles 2–4)</strong></td><td>Visualizan únicamente los bloques y módulos que tengan asignados por rol o permiso directo en <code>nav.*</code>.</td><td>Nunca se renderiza ni se habilita acceso a <code>07.0.3 Configuración Inicial</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (Tablas de Navegación <code>nav.*</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Consume directamente las tablas vigentes de <code>packages/database/prisma/schema.prisma</code> (administradas exclusivamente por el Superadministrador en <a href="07.0.3-configuracion-inicial.html">07.0.3 Configuración Inicial</a>):</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Tabla</th><th>Campos Clave (DOC-02)</th><th>Propósito en el Panel Principal</th></tr></thead>
+        <tbody>
+          <tr><td><code>nav.catalogo_sistemas</code></td><td><code>sis_id</code>, <code>sis_clave</code>, <code>sis_nombre</code>, <code>sis_icono</code>, <code>sis_orden</code> + 5 auditoría</td><td>Identifica el sistema <code>CFDI</code> (Administrador de CFDI) dentro de la suite SIAF-PJEV.</td></tr>
+          <tr><td><code>nav.catalogo_subsistemas</code></td><td><code>sub_id</code>, <code>sub_sis_id</code>, <code>sub_clave</code> (<code>IDN</code>, <code>XML</code>, <code>HER</code>, <code>TES</code>, <code>INF</code>), <code>sub_nombre</code>, <code>sub_orden</code> + 5 auditoría</td><td>Define los 5 bloques funcionales de nivel 2 mostrados en Topbar, tarjetas PM-01 y acordeones.</td></tr>
+          <tr><td><code>nav.catalogo_modulos</code></td><td><code>mod_id</code>, <code>mod_sub_id</code>, <code>mod_clave</code>, <code>mod_nombre</code>, <code>mod_ruta</code>, <code>mod_icono</code>, <code>mod_orden</code> + 5 auditoría</td><td>Define las 17 pantallas operativas enlazadas dentro de cada bloque.</td></tr>
+          <tr><td><code>nav.usuarios_sistemas / subsistemas / modulos / modulos_acciones</code></td><td><code>usu_id</code>, <code>sis_id / sub_id / mod_id</code>, <code>accion</code> + 5 auditoría</td><td>Permisos granulares directos por usuario que complementan <code>nav.permisos_modulo</code> por rol.</td></tr>
+          <tr><td><code>nav.permisos_usuario_version</code></td><td><code>usu_id</code> (PK), <code>version</code> (INT)</td><td>Versión incremental para refrescar automáticamente el menú del Frontend cuando el Superadministrador cambia permisos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('menu', this)">5.1 nav.fn_leer_menu_cfdi</button>
+      <button class="sp-tab" onclick="showSP('ver', this)">5.2 nav.fn_leer_permisos_version</button>
+    </div>
+
+    <div id="sp-menu" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_usu_id</code> <span class="badge-req">REQ</span></td><td><code>INT</code></td><td>Identificador del usuario autenticado (extraído del JWT).</td></tr>
+            <tr><td><code>p_ejercicio</code> <span class="badge-req">REQ</span></td><td><code>INT</code></td><td>Ejercicio fiscal activo de la sesión.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION nav.fn_leer_menu_cfdi(
+  p_usu_id    INT,
+  p_ejercicio INT
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_rol_nivel SMALLINT;
+  v_rol_id    INT;
+  v_version   INT := 1;
+  v_bloques   jsonb;
+BEGIN
+  SELECT u.usu_rol_id, r.rol_nivel INTO v_rol_id, v_rol_nivel
+  FROM nav.usuarios u
+  INNER JOIN nav.roles r ON r.rol_id = u.usu_rol_id
+  WHERE u.usu_id = p_usu_id AND u.estatus_registro = 1;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Usuario no autorizado o inactivo.', 'data', NULL);
+  END IF;
+
+  SELECT COALESCE(version, 1) INTO v_version
+  FROM nav.permisos_usuario_version WHERE usu_id = p_usu_id;
+
+  SELECT COALESCE(jsonb_agg(
+    jsonb_build_object(
+      'sub_id', s.sub_id,
+      'sub_clave', s.sub_clave,
+      'sub_nombre', s.sub_nombre,
+      'sub_orden', s.sub_orden,
+      'modulos', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'mod_id', m.mod_id,
+            'mod_clave', m.mod_clave,
+            'mod_nombre', m.mod_nombre,
+            'mod_ruta', m.mod_ruta,
+            'mod_icono', m.mod_icono
+          ) ORDER BY m.mod_orden
+        )
+        FROM nav.catalogo_modulos m
+        WHERE m.mod_sub_id = s.sub_id AND m.estatus_registro = 1
+          AND (
+            v_rol_nivel = 1
+            OR EXISTS (SELECT 1 FROM nav.permisos_modulo pm WHERE pm.rol_id = v_rol_id AND pm.mod_id = m.mod_id AND pm.estatus_registro = 1)
+            OR EXISTS (SELECT 1 FROM nav.usuarios_modulos um WHERE um.usu_id = p_usu_id AND um.mod_id = m.mod_id AND um.estatus_registro = 1)
+          )
+      ), '[]'::jsonb)
+    ) ORDER BY s.sub_orden
+  ), '[]'::jsonb) INTO v_bloques
+  FROM nav.catalogo_subsistemas s
+  INNER JOIN nav.catalogo_sistemas sis ON sis.sis_id = s.sub_sis_id
+  WHERE sis.sis_clave = 'CFDI' AND s.estatus_registro = 1 AND sis.estatus_registro = 1;
+
+  RETURN jsonb_build_object(
+    'cod_resultado', 0,
+    'msg_resultado', 'Menú autorizado consultado correctamente.',
+    'data', jsonb_build_object(
+      'ejercicio', p_ejercicio,
+      'rol_nivel', v_rol_nivel,
+      'puede_configuracion_inicial', (v_rol_nivel = 1),
+      'permisos_version', v_version,
+      'bloques', v_bloques
+    )
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-ver" class="sp-panel">
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION nav.fn_leer_permisos_version(p_usu_id INT)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE v_ver INT;
+BEGIN
+  SELECT COALESCE(version, 1) INTO v_ver FROM nav.permisos_usuario_version WHERE usu_id = p_usu_id;
+  RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'OK', 'data', jsonb_build_object('usu_id', p_usu_id, 'version', COALESCE(v_ver, 1)));
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/nav/menu</code></td><td><code>?ejercicio=2026</code></td><td>Invoca <code>nav.fn_leer_menu_cfdi</code>; retorna bloques autorizados, acciones y bandera <code>puede_configuracion_inicial</code> (<code>true</code> solo si <code>rol_nivel = 1</code>).</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/nav/permisos/version</code></td><td>—</td><td>Invoca <code>nav.fn_leer_permisos_version</code> para sincronizar cambios de permisos en caliente sin reloguear.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/configuracion/auth/me</code></td><td>—</td><td>Retorna perfil del usuario autenticado, rol y ejercicio activo para poblar el Topbar y banner de bienvenida.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MODULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI · PM-01)</div>
+    <ul>
+      <li><strong>Topbar Institucional:</strong> Navegación directa por los 5 bloques, píldora de <code>Ejercicio: 2026 ACTIVO</code>, avatar dorado y menú engrane (Tema Claro/Oscuro, <strong>Configuración Inicial</strong> solo para Superadministrador, Cambiar contraseña y Cerrar sesión).</li>
+      <li><strong>Alternancia Mosaico / Detalles:</strong> Persistida en <code>localStorage('siaf-panel-vista')</code>, desplegando las tarjetas de los 5 bloques o la vista expandida en acordeones con acceso a cada uno de los 17 módulos.</li>
+      <li><strong>Estados de Carga y Vacío:</strong> Usa <code>PanelSkeleton</code> durante la carga (prohibido texto plano <em>"Cargando..."</em>) y tarjeta <code>SiafCard</code> con <em>"Sin módulos asignados"</em> si el usuario aún no tiene permisos.</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (WIREFRAMES PM-01) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Patrón PM-01)</div>
+    <div class="wf-tabs">
+      <button class="wf-tab active" onclick="showWF('panel', this)">PM-01 · Panel Principal (Mosaico)</button>
+      <button class="wf-tab" onclick="showWF('acordeon', this)">Vista en Acordeones (5 Bloques · 17 Módulos)</button>
+    </div>
+
+    <div id="wf-panel" class="wf-panel active">
+      <div class="wf-box">
+        <div class="wf-bar">
+          <span class="wf-bar-label">PM-01 · Panel Principal (/cfdi_pjev) — Sin KPIs deprecados</span>
+          <span style="font-size:11px; color:var(--pjev-texto-muted);">5 Bloques Operativos + Tarjeta Dorada Exclusiva Superadministrador (07.0.3)</span>
+        </div>
+        <div class="siaf-topbar">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <img src="../identidad/administrador-cfdi.svg" width="26" height="26" alt="CFDI" />
+            <strong style="color:var(--pjev-dorado); font-size:13px;">CFDI-PJEV</strong>
+            <span style="opacity:0.25;">|</span>
+            <span style="font-size:12px; font-weight:700; border-bottom:2px solid var(--pjev-dorado); padding-bottom:2px;">Panel</span>
+            <span style="font-size:12px; color:#d5e2da;">Identidad</span>
+            <span style="font-size:12px; color:#d5e2da;">Administrador de XML</span>
+            <span style="font-size:12px; color:#d5e2da;">Herramientas</span>
+            <span style="font-size:12px; color:#d5e2da;">Tesorería</span>
+            <span style="font-size:12px; color:#d5e2da;">Informes</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; font-size:11.5px;">
+            <span>Ejercicio: <strong>2026</strong></span><span class="tb-pill-ok">ACTIVO</span>
+            <span class="tb-avatar">A</span>
+            <span title="Menú Engrane: Configuración Inicial (Superadmin), Tema, Cambiar Contraseña, Salir">⚙</span>
+          </div>
+        </div>
+        <div style="padding:20px; background:var(--pjev-crema);">
+          <div style="background:#fff; border:1px solid var(--pjev-borde); border-radius:6px; padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:11px; color:var(--pjev-texto-muted);">Superadministrador (Nivel 1) · Poder Judicial del Estado de Veracruz</div>
+              <div style="font-size:19px; font-weight:700; color:var(--pjev-verde-oscuro);">Bienvenido, Administrador del Sistema</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <span style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:5px; background:var(--pjev-verde-oscuro); color:#fff;">Mosaico</span>
+              <span style="padding:5px 10px; font-size:11px; font-weight:700; border-radius:5px; background:#fff; border:1px solid var(--pjev-borde); color:var(--pjev-texto-muted);">Detalles</span>
+            </div>
+          </div>
+          <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--pjev-texto-muted); margin-bottom:12px;">Bloques autorizados</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
+            <div class="pm01-card"><img src="../identidad/subsistemas/catalogos.svg" width="34" height="34" alt="" /><h4 style="margin:8px 0 4px; color:var(--pjev-verde-oscuro);">07.1 · Identidad</h4><p style="margin:0; font-size:11.5px;">Entidad única y e.firma SAT, Usuarios/Roles y Padrón EFOS 69-B (con semáforo).</p></div>
+            <div class="pm01-card"><img src="../identidad/subsistemas/registros.svg" width="34" height="34" alt="" /><h4 style="margin:8px 0 4px; color:var(--pjev-verde-oscuro);">07.2 · Administrador de XML</h4><p style="margin:0; font-size:11.5px;">Bóveda Maestro (Descarga masiva/manual, Visor XML, Metadatos SGD) y Relaciones UUID.</p></div>
+            <div class="pm01-card"><img src="../identidad/subsistemas/procesos.svg" width="34" height="34" alt="" /><h4 style="margin:8px 0 4px; color:var(--pjev-verde-oscuro);">07.3 · Herramientas</h4><p style="margin:0; font-size:11.5px;">Validación SAT en vivo, DIOT, API SIAF, Catálogo Tipos Relación y Reglas fn_validar_factura.</p></div>
+            <div class="pm01-card"><img src="../identidad/tesoreria-cxp.svg" width="34" height="34" alt="" /><h4 style="margin:8px 0 4px; color:var(--pjev-verde-oscuro);">07.4 · Tesorería</h4><p style="margin:0; font-size:11.5px;">Duplicadas, Semáforo Pre-Pago, Cancelaciones, REP 2.0, Viáticos y Retenciones RESICO/Obra.</p></div>
+            <div class="pm01-card"><img src="../identidad/subsistemas/informes.svg" width="34" height="34" alt="" /><h4 style="margin:8px 0 4px; color:var(--pjev-verde-oscuro);">07.5 · Informes</h4><p style="margin:0; font-size:11.5px;">Conciliación Triple Metadata SAT, Sabana Analítica Excel y Bitácora de Auditoría.</p></div>
+            <div class="pm01-card super"><img src="../identidad/siaf-pjev-suite.svg" width="34" height="34" alt="" /><h4 style="margin:8px 0 4px; color:#8a5a00;">07.0.3 · Configuración Inicial</h4><p style="margin:0; font-size:11.5px;"><strong>Exclusivo Superadministrador:</strong> Sistema, Subsistemas, Módulos, Usuarios y Permisos.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="wf-acordeon" class="wf-panel">
+      <div class="wf-box">
+        <div class="wf-bar"><span class="wf-bar-label">Mapa Completo en Acordeones (5 Bloques · 17 Módulos + Configuración Inicial)</span></div>
+        <div style="padding:16px; background:var(--pjev-crema);">
+          <div class="acc-box">
+            <div class="acc-head"><strong>07.0 · Acceso y Configuración Inicial</strong><span style="font-size:11px; color:#8a5a00; font-weight:700;">Superadministrador (07.0.3)</span></div>
+            <div class="acc-body">
+              <a class="mod-link" href="07.0.1-acceso-login.html">07.0.1 Acceso y Login (PM-05)</a>
+              <a class="mod-link" href="07.0.2-panel-principal.html">07.0.2 Panel Principal (PM-01)</a>
+              <a class="mod-link" href="07.0.3-configuracion-inicial.html">07.0.3 Configuración Inicial (Sistema, Subsistemas, Módulos, Usuarios y Permisos)</a>
+            </div>
+          </div>
+          <div class="acc-box">
+            <div class="acc-head"><strong>07.1 · Identidad</strong><span>3 módulos</span></div>
+            <div class="acc-body">
+              <a class="mod-link" href="07.1.1-cliente-efirma.html">07.1.1 Entidad Única y e.firma SAT</a>
+              <a class="mod-link" href="07.1.2-usuarios-roles-permisos.html">07.1.2 Usuarios y Permisos</a>
+              <a class="mod-link" href="07.1.3-padron-efos-69b.html">07.1.3 Padrón EFOS 69-B (Solo Consulta)</a>
+            </div>
+          </div>
+          <div class="acc-box">
+            <div class="acc-head"><strong>07.2 · Administrador de XML</strong><span>2 módulos</span></div>
+            <div class="acc-body">
+              <a class="mod-link" href="07.1.1-boveda-cfdi.html">07.2.1 Bóveda CFDI (Formulario Maestro + Metadatos SGD)</a>
+              <a class="mod-link" href="07.2.2-relaciones-uuid.html">07.2.2 Relaciones UUID (Visor + Vinculación Individual)</a>
+            </div>
+          </div>
+          <div class="acc-box">
+            <div class="acc-head"><strong>07.3 · Herramientas</strong><span>5 módulos</span></div>
+            <div class="acc-body">
+              <a class="mod-link" href="07.2.1-validacion-vinculacion-fiscal.html">07.3.1 Validación Fiscal SAT (Lotes + Semáforo Rojo)</a>
+              <a class="mod-link" href="07.3.2-generador-diot.html">07.3.2 Generador DIOT</a>
+              <a class="mod-link" href="07.3.3-api-integracion-siaf.html">07.3.3 API Integración SIAF</a>
+              <a class="mod-link" href="07.3.4-catalogo-tipo-relacion-sat.html">07.3.4 Catálogo Tipos de Relación SAT</a>
+              <a class="mod-link" href="07.3.5-catalogo-reglas-validacion.html">07.3.5 Catálogo Reglas Validación (fn_validar_factura)</a>
+            </div>
+          </div>
+          <div class="acc-box">
+            <div class="acc-head"><strong>07.4 · Tesorería</strong><span>6 módulos</span></div>
+            <div class="acc-body">
+              <a class="mod-link" href="07.4.1-facturas-duplicadas.html">07.4.1 Facturas Duplicadas</a>
+              <a class="mod-link" href="07.4.2-semaforo-prepago.html">07.4.2 Semáforo Pre-Pago</a>
+              <a class="mod-link" href="07.4.3-alertas-cancelacion.html">07.4.3 Alertas de Cancelación</a>
+              <a class="mod-link" href="07.4.4-control-rep-pendientes.html">07.4.4 Control REP 2.0 (Día 5)</a>
+              <a class="mod-link" href="07.4.5-prorrateo-viaticos.html">07.4.5 Prorrateo de Viáticos</a>
+              <a class="mod-link" href="07.4.6-control-retenciones-fiscales.html">07.4.6 Control Retenciones (RESICO / Obra)</a>
+            </div>
+          </div>
+          <div class="acc-box">
+            <div class="acc-head"><strong>07.5 · Informes</strong><span>1 módulo</span></div>
+            <div class="acc-body">
+              <a class="mod-link" href="07.3.1-control-auditoria-cfdi.html">07.5.1 Control, Conciliación Metadata y Auditoría CFDI</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRITICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-PNL-01</code></td><td>El Panel Principal nunca muestra KPIs ni gráficas genéricas (deprecado en <code>UI_PJEV PM-01</code>).</td><td>Mantiene consistencia visual exacta con <code>siaf_pjev</code>.</td><td>Frontend PJEV-UI</td></tr>
+          <tr><td><code>RN-PNL-02</code></td><td>La tarjeta y opción de menú <strong>07.0.3 Configuración Inicial</strong> solo se envía y renderiza cuando <code>rol_nivel = 1</code>.</td><td>Aislamiento estricto de privilegios de Superadministrador.</td><td>PostgreSQL (<code>fn_leer_menu_cfdi</code>) + Frontend</td></tr>
+          <tr><td><code>RN-PNL-03</code></td><td>Cuando cambia <code>permisos_usuario_version</code>, el Frontend invalida su menú en memoria y vuelve a consultar <code>/api/nav/menu</code>.</td><td>Los cambios de permisos aplican de inmediato sin cerrar sesión.</td><td>Backend + Frontend</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACION -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración</div>
+    <p>Recibe la sesión autenticada desde <a href="07.0.1-acceso-login.html">07.0.1 Login</a>, lee la estructura y permisos configurados en <a href="07.0.3-configuracion-inicial.html">07.0.3 Configuración Inicial</a> y enruta hacia los 17 módulos distribuidos en los 5 bloques.</p>
+  </div>
+
+  <!-- 11. AFECTACION CONTABLE -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <p><strong>NO APLICA.</strong> Pantalla contenedora de navegación institucional.</p>
+  </div>
+
+  <!-- 12. ANEXOS DE IMPRESION -->
+  <div id="module-flowchart" class="doc-section" style="display:none;">
+    <div class="section-title"><span class="section-num">A1</span> Flujo de Navegación</div>
+    <p>JWT válido → GET /api/nav/menu → Renderizado Topbar + Mosaico/Detalles (5 bloques) → Acceso exclusivo a 07.0.3 si rol_nivel = 1.</p>
+  </div>
+  <div id="module-process-table" class="doc-section" style="display:none;">
+    <div class="section-title"><span class="section-num">A2</span> Eventos de Minería de Procesos</div>
+    <p><code>NAVEGACION_MODULO</code>, <code>CAMBIO_VISTA_PANEL</code>, <code>SINCRONIZACION_PERMISOS</code>.</p>
+  </div>
+</div>
+
+<script>
+function showSP(id, btn) {
+  document.querySelectorAll('.sp-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sp-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('sp-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+function showWF(id, btn) {
+  document.querySelectorAll('.wf-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.wf-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('wf-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.4.4 Control de REP 2.0 Pendientes (Día 5) — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); }
+  .method.get { background: #e8f5e9; color: #1b5e20; }
+  .method.post { background: #e3f2fd; color: #0d47a1; }
+  .method.put { background: #fff3e0; color: #e65100; }
+  .method.delete { background: #fdecea; color: #991b1b; }
+  .wireframe-tabs, .sp-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--pjev-borde); padding-bottom: 8px; }
+  .wf-tab, .sp-tab { padding: 6px 14px; font-size: 11.5px; font-weight: 600; border-radius: 5px; border: 1px solid var(--pjev-borde); background: var(--pjev-blanco); cursor: pointer; color: var(--pjev-texto-muted); }
+  .wf-tab.active, .sp-tab.active { background: var(--pjev-verde-oscuro); color: #fff; border-color: var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display: none; }
+  .wf-panel.active, .sp-panel.active { display: block; }
+  .wf-box { border: 1px solid var(--pjev-borde); border-radius: 8px; overflow: hidden; background: var(--pjev-blanco); margin-bottom: 14px; }
+  .wf-bar { background: var(--pjev-blanco); border-bottom: 1px solid var(--pjev-borde); padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--pjev-verde-oscuro); text-transform: uppercase; }
+  .wf-svg-area { background: #f9f9f9; padding: 14px; overflow-x: auto; }
+  .table-wrapper { overflow: auto; max-inline-size: 100%; border-radius: 6px; margin-bottom: 14px; }
+  .table-wrapper table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  .mod-header-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mod-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #e6f4ec; color: #165b36; border: 1px solid #a9dec0; }
+</style>
+</head>
+<body>
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.4 · Tesorería</span> ›
+    <span>07.4.4 Control de REP 2.0 Pendientes (Día 5)</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:14px;">
+    <img src="../identidad/tesoreria-cxp.svg" width="52" height="52" alt="Control de REP 2.0 Pendientes (Día 5)" />
+    <div>
+      <div class="elem-id">07.4.4 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Control de REP 2.0 Pendientes (Día 5)</h1>
+      <p class="elem-desc">Seguimiento de facturas PPD sin Complemento de Pago, saldo insoluto y días de atraso respecto al día 5 natural del mes siguiente.</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge">Modo A — parcial en código (agregar contador Día 5)</span>
+        <span class="mod-badge">Ruta Front: /cfdi_pjev/tesoreria/rep-pendientes</span>
+        <span class="mod-badge">API: /api/v1/cfdi/tesoreria/rep-pendientes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCIÓN GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>Monitorea todas las facturas PPD pendientes o parciales de Complemento de Pago (REP 2.0), calculando automáticamente la fecha límite normativa (día 5 natural del mes siguiente) y los días de atraso por proveedor.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>RMF SAT</td><td>Regla 2.7.1.32</td><td>El proveedor debe emitir el REP 2.0 a más tardar el día 5 natural del mes inmediato siguiente al pago.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Tesorería / Contabilidad / Auditor (Niveles 2–4)</strong></td><td>Consultar atrasos, filtrar proveedores morosos y exportar cédula Excel.</td><td>Solo lectura; el estatus cambia únicamente al ingestar el XML tipo P.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (<code>cfdi.vw_control_rep_dia5 (Vista sobre cfdi.comprobante y cfdi.comprobante_relacion)</code> · Prisma: <code>CfdiComprobante (consulta SP)</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Vista analítica con prefijo rep_* (DOC-02) sobre cfdi.comprobante (cfd_metodo_pago = PPD) y cfdi.comprobante_relacion (rel_tipo_relacion_sat = REP20).</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>rep_cfd_id</code> <span class="badge-req">REQ</span></td><td><code>INT PK</code></td><td><code>cfdi.comprobante.cfd_id</code></td><td>Identificador de la factura PPD.</td></tr><tr><td><code>rep_requiere</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>NOT NULL DEFAULT 1 CHECK (rep_requiere IN (0, 1))</code></td><td>Bandera numérica de obligatoriedad de REP 2.0 (1 = PPD).</td></tr><tr><td><code>rep_estatus</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(25)</code></td><td><code>PENDIENTE_REP / PARCIAL / LIQUIDADO</code></td><td>Estado actual de cobertura REP.</td></tr><tr><td><code>rep_saldo_insoluto</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(18,2)</code></td><td><code>Calculado</code></td><td>Saldo pendiente por comprobar con REP 2.0.</td></tr><tr><td><code>rep_fecha_limite_dia5</code> <span class="badge-req">REQ</span></td><td><code>DATE</code></td><td><code>Calculado (Día 5 mes siguiente)</code></td><td>Fecha límite oficial RMF.</td></tr><tr><td><code>rep_dias_atraso</code> <span class="badge-req">REQ</span></td><td><code>INT</code></td><td><code>GREATEST(0, CURRENT_DATE - rep_fecha_limite_dia5)</code></td><td>Días naturales de incumplimiento del proveedor.</td></tr><tr><td><code>estatus_registro</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>DEFAULT 1 CHECK (estatus_registro IN (0, 1))</code></td><td>Vigencia del registro: 1 = Activo, 0 = Baja lógica (soft-delete obligatorio DOC-02).</td></tr><tr><td><code>usuario_c</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>Login del usuario autenticado que creó el registro.</td></tr><tr><td><code>fecha_c</code> <span class="badge-req">REQ</span></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL DEFAULT clock_timestamp()</code></td><td>Fecha y hora exacta de creación con zona horaria.</td></tr><tr><td><code>usuario_m</code></td><td><code>VARCHAR(20)</code></td><td><code>NULL</code></td><td>Login del usuario autenticado que realizó la última modificación.</td></tr><tr><td><code>fecha_m</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fecha y hora exacta de la última modificación o baja lógica.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) y Triggers — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('leer', this)">5.1 LEER (cfdi.fn_leer_rep_pendientes_dia5)</button>
+      <button class="sp-tab" onclick="showSP('abc', this)">5.2 ABC (No aplica (se liquida automáticamente al ingestar XML tipo P))</button>
+    </div>
+
+    <div id="sp-leer" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Comportamiento obligatorio (DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_id</code></td><td><code>INT</code></td><td><code>IS NULL</code> = Listado paginado · <code>&gt; 0</code> = Detalle único · <code>&lt; 0</code> = Objeto nuevo con todos los campos del modelo.</td></tr>
+            <tr><td><code>p_busqueda</code></td><td><code>VARCHAR</code></td><td>Filtro opcional de texto libre (ILIKE).</td></tr>
+            
+            <tr><td><code>p_pagina / p_limite</code></td><td><code>INT</code></td><td>Paginación server-side (default página 1, límite 50).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_leer_rep_pendientes_dia5(
+  p_id                   INT DEFAULT NULL,
+  p_busqueda             VARCHAR DEFAULT NULL,
+  p_pagina               INT DEFAULT 1,
+  p_limite               INT DEFAULT 50
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_data  jsonb;
+  v_total INT := 0;
+BEGIN
+  -- 1. OBJETO NUEVO (p_id &lt; 0) — Devuelve todos los campos del modelo inicializados
+  IF p_id IS NOT NULL AND p_id &lt; 0 THEN
+    RETURN jsonb_build_object(
+      'cod_resultado', 0,
+      'msg_resultado', 'Objeto inicial generado.',
+      'data', jsonb_build_object(
+      'rep_cfd_id', 0,
+      'rep_requiere', 0,
+      'rep_estatus', '',
+      'rep_saldo_insoluto', 0,
+      'rep_fecha_limite_dia5', NULL,
+      'rep_dias_atraso', 0,
+      'estatus_registro', 1
+      )
+    );
+  END IF;
+
+  -- 2. DETALLE (p_id &gt; 0)
+  IF p_id IS NOT NULL AND p_id &gt; 0 THEN
+    SELECT to_jsonb(t) INTO v_data
+    FROM cfdi.vw_control_rep_dia5 t
+    WHERE t.rep_cfd_id = p_id AND t.estatus_registro = 1;
+
+    IF v_data IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro no encontrado.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Detalle consultado correctamente.', 'data', v_data);
+  END IF;
+
+  -- 3. LISTADO PAGINADO (p_id IS NULL)
+  SELECT COUNT(*)::INT INTO v_total
+  FROM cfdi.vw_control_rep_dia5 t
+  WHERE t.estatus_registro = 1;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(sub)), '[]'::jsonb) INTO v_data
+  FROM (
+    SELECT t.*
+    FROM cfdi.vw_control_rep_dia5 t
+    WHERE t.estatus_registro = 1
+    ORDER BY t.rep_cfd_id DESC
+    LIMIT p_limite OFFSET GREATEST(0, (p_pagina - 1) * p_limite)
+  ) sub;
+
+  RETURN jsonb_build_object(
+    'cod_resultado', 0,
+    'msg_resultado', 'Listado consultado correctamente.',
+    'data', jsonb_build_object('registros', v_data, 'meta', jsonb_build_object('total', v_total, 'pagina', p_pagina, 'limite', p_limite))
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-abc" class="sp-panel">
+      
+      <div class="code-wrap"><pre>-- Módulo de consulta consolidada (solo fn_leer_*, sin escritura directa).</pre></div>
+    </div>
+    
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Módulo NestJS: <code>rep-pendientes.module.ts</code>, <code>rep-pendientes.controller.ts</code>, <code>rep-pendientes.service.ts</code> y <code>dto/crear-rep-pendientes.dto.ts</code> + <code>dto/actualizar-rep-pendientes.dto.ts</code>. Traducción HTTP oficial DOC-03/04: <code>cod_resultado = 0 → 200/201</code>, <code>-1 → 400/422</code>, <code>-2 → 500</code>.</p>
+    
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Body / Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/rep-pendientes</code></td><td><code>?busqueda=&pagina=1&limite=50</code></td><td>Invoca <code>cfdi.fn_leer_rep_pendientes_dia5(p_id = NULL)</code> — Listado paginado.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/rep-pendientes/nuevo</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_leer_rep_pendientes_dia5(p_id = -1)</code> — Objeto inicial con todos los campos del modelo.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/tesoreria/rep-pendientes/:id</code></td><td><code>Param :id</code></td><td>Invoca <code>cfdi.fn_leer_rep_pendientes_dia5(p_id = :id)</code> — Detalle de un registro.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MÓDULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI)</div>
+    <ul>
+      <li><strong>Lectura y Filtrado:</strong> <code>SiafPageHeader</code> + <code>SiafGridToolbar</code> + <code>SiafDataGrid</code> con ordenamiento, paginación server-side y estado vacío estándar (<code>FB-08</code>).</li>
+      <li><strong>Escritura (ABC):</strong> <code>SiafModal</code> (Alta/Cambio) con <code>SiafFormGroup</code>, <code>SiafInput</code>/<code>SiafSelect</code>, botones <code>SiafButton</code> (<code>primary</code> / <code>ghost</code>) y confirmación destructiva (<code>FB-06</code>) para baja lógica.</li>
+      <li><strong>Notificaciones:</strong> Toda respuesta del SP se comunica con <code>useSiafToast()</code> (<code>success</code> si <code>cod_resultado = 0</code>, <code>warning</code> si <code>-1</code>, <code>error</code> si <code>-2</code>).</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (UI / WIREFRAMES PJEV-UI) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Normativa PJEV-UI)</div>
+    <div class="wireframe-tabs">
+      <button class="wf-tab active" onclick="showWF('p1', this)">pantalla_leer (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p2', this)">pantalla_leer (Ejemplos)</button>
+      <button class="wf-tab" onclick="showWF('p3', this)">Detalle Solo Consulta (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p4', this)">Detalle Solo Consulta (Ejemplos)</button>
+    </div>
+
+    <div id="wf-p1" class="wf-panel active">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Variables (cfdi.vw_control_rep_dia5 (Vista sobre cfdi.comprobante y cfdi.comprobante_relacion))</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Control de REP 2.0 Pendientes (Día 5)</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">PROVEEDOR</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">UUID PPD</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">SALDO INSOLUTO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">LÍMITE (DÍA 5)</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">ATRASO</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">{cfd_nombre_emisor}</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{cfd_uuid}</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{rep_saldo_insoluto}</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{rep_fecha_limite_dia5}</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{rep_dias_atraso}</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p2" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Datos de Ejemplo PJEV</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Control de REP 2.0 Pendientes (Día 5)</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">PROVEEDOR</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">UUID PPD</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">SALDO INSOLUTO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">LÍMITE (DÍA 5)</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">ATRASO</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">SUMINISTROS DEL GOLFO SA</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">882C...7710</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">$124,500.00</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">05/11/2026</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">23 días (VENCIDO)</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p3" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Detalle Solo Consulta (Variables)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 350" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="350" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="318" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Control de REP 2.0 Pendientes (Día 5) — Solo Consulta (Variables)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Requiere</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#5A5A5A">{rep_requiere}</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Estatus</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#5A5A5A">{rep_estatus}</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Saldo Insoluto</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#5A5A5A">{rep_saldo_insoluto}</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Limite Dia5</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#5A5A5A">{rep_fecha_limite_dia5}</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Dias Atraso</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#5A5A5A">{rep_dias_atraso}</text>
+  <line x1="40" y1="286" x2="760" y2="286" stroke="#D4C9B5"/>
+  <rect x="655" y="298" width="105" height="28" rx="6" fill="#183125"/>
+  <text x="707" y="316" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Cerrar</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p4" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Detalle Solo Consulta (Ejemplos)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 350" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="350" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="318" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Control de REP 2.0 Pendientes (Día 5) — Solo Consulta (Ejemplos)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Requiere</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#183125">1</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Estatus</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#183125">Valor institucional PJEV</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Saldo Insoluto</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#183125">15000.00</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Limite Dia5</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#183125">2026-11-28</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Dias Atraso</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#183125">1024</text>
+  <line x1="40" y1="286" x2="760" y2="286" stroke="#D4C9B5"/>
+  <rect x="655" y="298" width="105" height="28" rx="6" fill="#183125"/>
+  <text x="707" y="316" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Cerrar</text>
+</svg></div></div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRÍTICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-REP-01</code></td><td>Al ingresar un REP sustituto (04), recalcular saldo_insoluto_rep excluyendo el REP cancelado.</td><td>Evita liquidaciones falsas.</td><td>PostgreSQL + Ingesta</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACIÓN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración (Impacto Transversal y Minería de Procesos)</div>
+    <p>Al recibirse el REP 2.0, actualiza 07.3.2 Generador DIOT en el mes de la fecha de pago. Toda operación de escritura registra evento en <code>auditoria.bitacora_auditoria</code> con tabla, ID, acción, valores JSON anterior/nuevo, <code>usuario_c</code> y fecha <code>TIMESTAMPTZ</code>.</p>
+  </div>
+
+  <!-- 11. AFECTACIÓN CONTABLE (CONAC) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Aplica</th><th>Descripción Contable</th></tr></thead>
+        <tbody><tr><td><strong>INDIRECTA</strong></td><td>Completa el soporte comprobatorio del momento Pagado en facturas PPD.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 12. HISTORIAL DE CAMBIOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">12</span> Historial de Cambios</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Fecha</th><th>Versión</th><th>Descripción del Cambio</th><th>Autor</th></tr></thead>
+        <tbody>
+          <tr><td>28/11/2026</td><td>1.1</td><td>Alineación estricta a DOC-02 (nomenclatura prefijada + 5 columnas de auditoría), DOC-03 (fn_leer/fn_abc con SQL completo), DOC-04 (6 rutas REST) y UI_PJEV (4 wireframes SVG).</td><td>Arquitectura SIAF-PJEV</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANEXOS DE IMPRESIÓN OBLIGATORIOS (DOC-08) -->
+  <div id="module-flowchart" style="display:none;">
+    <h3>Anexo 1 · Diagrama Interfuncional — 07.4.4 Control de REP 2.0 Pendientes (Día 5)</h3>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 140" width="100%">
+      <rect x="10" y="10" width="740" height="120" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <rect x="30" y="45" width="190" height="48" rx="6" fill="#F5F0E8" stroke="#183125"/><text x="125" y="73" text-anchor="middle" font-size="11" fill="#183125">1. UI PJEV-UI (/cfdi_pjev/tesoreria/rep-pendientes)</text>
+      <rect x="275" y="45" width="200" height="48" rx="6" fill="#e6f4ec" stroke="#183125"/><text x="375" y="73" text-anchor="middle" font-size="11" fill="#183125">2. REST (/api/v1/cfdi/tesoreria/rep-pendientes)</text>
+      <rect x="530" y="45" width="200" height="48" rx="6" fill="#fef6e4" stroke="#DEAC50"/><text x="630" y="73" text-anchor="middle" font-size="11" fill="#183125">3. SP (cfdi.fn_leer_rep_pendientes_dia5 / ABC)</text>
+    </svg>
+  </div>
+  <div id="module-process-table" style="display:none;">
+    <h3>Anexo 2 · Flujograma de Procesos y Descripción — 07.4.4</h3>
+    <table class="props-table">
+      <thead><tr><th>Paso</th><th>Capa</th><th>Actividad</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Frontend (PJEV-UI)</td><td>Captura filtros o formulario en <code>/cfdi_pjev/tesoreria/rep-pendientes</code> usando tokens <code>--pjev-*</code>.</td></tr>
+        <tr><td>2</td><td>Backend (NestJS)</td><td>Valida JWT, permisos y DTOs; invoca <code>$queryRaw</code> hacia PostgreSQL y traduce <code>cod_resultado</code> a HTTP.</td></tr>
+        <tr><td>3</td><td>PostgreSQL</td><td>Ejecuta <code>cfdi.fn_leer_rep_pendientes_dia5</code> / <code>No aplica (se liquida automáticamente al ingestar XML tipo P)</code> sobre <code>cfdi.vw_control_rep_dia5 (Vista sobre cfdi.comprobante y cfdi.comprobante_relacion)</code> con auditoría y baja lógica.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function showWF(id, btn) {
+    document.querySelectorAll('.wf-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.wf-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('wf-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+  function showSP(id, btn) {
+    document.querySelectorAll('.sp-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.sp-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('sp-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

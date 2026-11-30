@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.4.5 Prorrateo de Viáticos Compartidos — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); }
+  .method.get { background: #e8f5e9; color: #1b5e20; }
+  .method.post { background: #e3f2fd; color: #0d47a1; }
+  .method.put { background: #fff3e0; color: #e65100; }
+  .method.delete { background: #fdecea; color: #991b1b; }
+  .wireframe-tabs, .sp-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--pjev-borde); padding-bottom: 8px; }
+  .wf-tab, .sp-tab { padding: 6px 14px; font-size: 11.5px; font-weight: 600; border-radius: 5px; border: 1px solid var(--pjev-borde); background: var(--pjev-blanco); cursor: pointer; color: var(--pjev-texto-muted); }
+  .wf-tab.active, .sp-tab.active { background: var(--pjev-verde-oscuro); color: #fff; border-color: var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display: none; }
+  .wf-panel.active, .sp-panel.active { display: block; }
+  .wf-box { border: 1px solid var(--pjev-borde); border-radius: 8px; overflow: hidden; background: var(--pjev-blanco); margin-bottom: 14px; }
+  .wf-bar { background: var(--pjev-blanco); border-bottom: 1px solid var(--pjev-borde); padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--pjev-verde-oscuro); text-transform: uppercase; }
+  .wf-svg-area { background: #f9f9f9; padding: 14px; overflow-x: auto; }
+  .table-wrapper { overflow: auto; max-inline-size: 100%; border-radius: 6px; margin-bottom: 14px; }
+  .table-wrapper table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  .mod-header-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mod-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #e6f4ec; color: #165b36; border: 1px solid #a9dec0; }
+</style>
+</head>
+<body>
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.4 · Tesorería</span> ›
+    <span>07.4.5 Prorrateo de Viáticos Compartidos</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:14px;">
+    <img src="../identidad/tesoreria-cxp.svg" width="52" height="52" alt="Prorrateo de Viáticos Compartidos" />
+    <div>
+      <div class="elem-id">07.4.5 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Prorrateo de Viáticos Compartidos</h1>
+      <p class="elem-desc">Distribución transaccional de un mismo comprobante CFDI entre varios servidores públicos y oficios de comisión ("Buena por $X").</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge">Modo A — existe en código</span>
+        <span class="mod-badge">Ruta Front: /cfdi_pjev/tesoreria/prorrateo-viaticos</span>
+        <span class="mod-badge">API: /api/v1/cfdi/prorrateos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCIÓN GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>Permite dividir el importe de una factura compartida (hospedaje, alimentos, casetas) entre múltiples servidores públicos y oficios de comisión, asegurando que la suma asignada jamás supere el monto neto del CFDI.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>Lineamientos de Viáticos PJEV / LGCG</td><td>Comprobación de comisiones</td><td>Evitar comprobar la misma factura al 100% en dos o más oficios de comisión.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Operador de Tesorería / Comprobación (Nivel 3)</strong></td><td>Registrar, editar y dar de baja lógica renglones de prorrateo.</td><td>Validación estricta de suma ≤ monto neto del CFDI.</td></tr><tr><td><strong>Auditor (Nivel 4)</strong></td><td>Consulta de distribuciones y porcentajes.</td><td>Solo lectura.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (<code>cfdi.prorrateo_viatico</code> · Prisma: <code>CfdiProrrateoViatico</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Modelo normativo estricto con prefijo prv_* (DOC-02). Cotejo físico: la migración previa creó las columnas sin prefijo (prorrateo_id, servidor_publico...); homologar en migración o mapear con @map() en Prisma.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>prv_id</code> <span class="badge-req">REQ</span></td><td><code>INT PK</code></td><td><code>SERIAL PRIMARY KEY</code></td><td>Identificador único del renglón de prorrateo (físico previo: prorrateo_id).</td></tr><tr><td><code>prv_cfdi_id</code> <span class="badge-req">REQ</span></td><td><code>INT FK</code></td><td><code>NOT NULL REFERENCES cfdi.comprobante(cfd_id)</code></td><td>Comprobante compartido.</td></tr><tr><td><code>prv_servidor_publico</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(200)</code></td><td><code>NOT NULL</code></td><td>Nombre del servidor público comisionado.</td></tr><tr><td><code>prv_rfc_servidor</code></td><td><code>VARCHAR(13)</code></td><td><code>NULL</code></td><td>RFC del comisionado.</td></tr><tr><td><code>prv_unidad_administrativa</code></td><td><code>VARCHAR(200)</code></td><td><code>NULL</code></td><td>Área de adscripción.</td></tr><tr><td><code>prv_numero_oficio_comision</code></td><td><code>VARCHAR(100)</code></td><td><code>NULL</code></td><td>Folio del oficio de comisión.</td></tr><tr><td><code>prv_importe_asignado</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(18,2)</code></td><td><code>NOT NULL CHECK (prv_importe_asignado > 0)</code></td><td>Monto asignado ("Buena por $X").</td></tr><tr><td><code>prv_porcentaje</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(6,2)</code></td><td><code>NOT NULL</code></td><td>Porcentaje calculado sobre el total del comprobante.</td></tr><tr><td><code>prv_observaciones</code></td><td><code>VARCHAR(300)</code></td><td><code>NULL</code></td><td>Leyenda o detalle de la asignación.</td></tr><tr><td><code>estatus_registro</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>DEFAULT 1 CHECK (estatus_registro IN (0, 1))</code></td><td>Vigencia del registro: 1 = Activo, 0 = Baja lógica (soft-delete obligatorio DOC-02).</td></tr><tr><td><code>usuario_c</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>Login del usuario autenticado que creó el registro.</td></tr><tr><td><code>fecha_c</code> <span class="badge-req">REQ</span></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL DEFAULT clock_timestamp()</code></td><td>Fecha y hora exacta de creación con zona horaria.</td></tr><tr><td><code>usuario_m</code></td><td><code>VARCHAR(20)</code></td><td><code>NULL</code></td><td>Login del usuario autenticado que realizó la última modificación.</td></tr><tr><td><code>fecha_m</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fecha y hora exacta de la última modificación o baja lógica.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) y Triggers — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('leer', this)">5.1 LEER (cfdi.fn_leer_prorrateo_viatico)</button>
+      <button class="sp-tab" onclick="showSP('abc', this)">5.2 ABC (cfdi.fn_abc_prorrateo_viatico)</button>
+    </div>
+
+    <div id="sp-leer" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Comportamiento obligatorio (DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_id</code></td><td><code>INT</code></td><td><code>IS NULL</code> = Listado paginado · <code>&gt; 0</code> = Detalle único · <code>&lt; 0</code> = Objeto nuevo con todos los campos del modelo.</td></tr>
+            <tr><td><code>p_busqueda</code></td><td><code>VARCHAR</code></td><td>Filtro opcional de texto libre (ILIKE).</td></tr>
+            
+            <tr><td><code>p_pagina / p_limite</code></td><td><code>INT</code></td><td>Paginación server-side (default página 1, límite 50).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_leer_prorrateo_viatico(
+  p_id                   INT DEFAULT NULL,
+  p_busqueda             VARCHAR DEFAULT NULL,
+  p_pagina               INT DEFAULT 1,
+  p_limite               INT DEFAULT 50
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_data  jsonb;
+  v_total INT := 0;
+BEGIN
+  -- 1. OBJETO NUEVO (p_id &lt; 0) — Devuelve todos los campos del modelo inicializados
+  IF p_id IS NOT NULL AND p_id &lt; 0 THEN
+    RETURN jsonb_build_object(
+      'cod_resultado', 0,
+      'msg_resultado', 'Objeto inicial generado.',
+      'data', jsonb_build_object(
+      'prv_id', 0,
+      'prv_cfdi_id', 0,
+      'prv_servidor_publico', '',
+      'prv_rfc_servidor', '',
+      'prv_unidad_administrativa', '',
+      'prv_numero_oficio_comision', '',
+      'prv_importe_asignado', 0,
+      'prv_porcentaje', 0,
+      'prv_observaciones', '',
+      'estatus_registro', 1
+      )
+    );
+  END IF;
+
+  -- 2. DETALLE (p_id &gt; 0)
+  IF p_id IS NOT NULL AND p_id &gt; 0 THEN
+    SELECT to_jsonb(t) INTO v_data
+    FROM cfdi.prorrateo_viatico t
+    WHERE t.prv_id = p_id AND t.estatus_registro = 1;
+
+    IF v_data IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro no encontrado.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Detalle consultado correctamente.', 'data', v_data);
+  END IF;
+
+  -- 3. LISTADO PAGINADO (p_id IS NULL)
+  SELECT COUNT(*)::INT INTO v_total
+  FROM cfdi.prorrateo_viatico t
+  WHERE t.estatus_registro = 1;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(sub)), '[]'::jsonb) INTO v_data
+  FROM (
+    SELECT t.*
+    FROM cfdi.prorrateo_viatico t
+    WHERE t.estatus_registro = 1
+    ORDER BY t.prv_id DESC
+    LIMIT p_limite OFFSET GREATEST(0, (p_pagina - 1) * p_limite)
+  ) sub;
+
+  RETURN jsonb_build_object(
+    'cod_resultado', 0,
+    'msg_resultado', 'Listado consultado correctamente.',
+    'data', jsonb_build_object('registros', v_data, 'meta', jsonb_build_object('total', v_total, 'pagina', p_pagina, 'limite', p_limite))
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-abc" class="sp-panel">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Descripción (1:1 con Modelo de Datos · DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_accion</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>1</code> = Alta, <code>2</code> = Cambio, <code>3</code> = Baja lógica (<code>estatus_registro = 0</code>).</td></tr>
+            <tr><td><code>p_id</code></td><td><code>INT</code></td><td>Identificador (<code>prv_id</code>) obligatorio en Cambio (2) y Baja lógica (3).</td></tr>
+            <tr><td><code>p_prv_cfdi_id</code> <span class="badge-req">REQ</span></td><td><code>INT</code></td><td>Comprobante compartido.</td></tr><tr><td><code>p_prv_servidor_publico</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(200)</code></td><td>Nombre del servidor público comisionado.</td></tr><tr><td><code>p_prv_rfc_servidor</code></td><td><code>VARCHAR(13)</code></td><td>RFC del comisionado.</td></tr><tr><td><code>p_prv_unidad_administrativa</code></td><td><code>VARCHAR(200)</code></td><td>Área de adscripción.</td></tr><tr><td><code>p_prv_numero_oficio_comision</code></td><td><code>VARCHAR(100)</code></td><td>Folio del oficio de comisión.</td></tr><tr><td><code>p_prv_importe_asignado</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(18,2)</code></td><td>Monto asignado ("Buena por $X").</td></tr><tr><td><code>p_prv_porcentaje</code> <span class="badge-req">REQ</span></td><td><code>NUMERIC(6,2)</code></td><td>Porcentaje calculado sobre el total del comprobante.</td></tr><tr><td><code>p_prv_observaciones</code></td><td><code>VARCHAR(300)</code></td><td>Leyenda o detalle de la asignación.</td></tr>
+            <tr><td><code>p_usuario</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td>Login del actor autenticado (extraído del JWT) para <code>usuario_c</code> / <code>usuario_m</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_abc_prorrateo_viatico(
+  p_accion                     SMALLINT,       -- 1=Alta, 2=Cambio, 3=Baja lógica
+  p_id                         INT DEFAULT NULL,
+  p_prv_cfdi_id                INT DEFAULT NULL,
+  p_prv_servidor_publico       VARCHAR(200) DEFAULT NULL,
+  p_prv_rfc_servidor           VARCHAR(13) DEFAULT NULL,
+  p_prv_unidad_administrativa  VARCHAR(200) DEFAULT NULL,
+  p_prv_numero_oficio_comision VARCHAR(100) DEFAULT NULL,
+  p_prv_importe_asignado       NUMERIC(18,2) DEFAULT NULL,
+  p_prv_porcentaje             NUMERIC(6,2) DEFAULT NULL,
+  p_prv_observaciones          VARCHAR(300) DEFAULT NULL,
+  p_usuario                    VARCHAR(20) DEFAULT 'sistema'
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_id INT;
+BEGIN
+  -- 1. ALTA (p_accion = 1) — Mapeo 1:1 con todas las columnas de cfdi.prorrateo_viatico
+  IF p_accion = 1 THEN
+    INSERT INTO cfdi.prorrateo_viatico (
+      prv_cfdi_id, prv_servidor_publico, prv_rfc_servidor, prv_unidad_administrativa, prv_numero_oficio_comision, prv_importe_asignado, prv_porcentaje, prv_observaciones,
+      estatus_registro, usuario_c, fecha_c
+    ) VALUES (
+      p_prv_cfdi_id, p_prv_servidor_publico, p_prv_rfc_servidor, p_prv_unidad_administrativa, p_prv_numero_oficio_comision, p_prv_importe_asignado, p_prv_porcentaje, p_prv_observaciones,
+      1, p_usuario, clock_timestamp()
+    ) RETURNING prv_id INTO v_id;
+
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro creado correctamente.', 'data', jsonb_build_object('id', v_id));
+
+  -- 2. CAMBIO (p_accion = 2) — Actualiza atributos recibidos + auditoría (usuario_m, fecha_m)
+  ELSIF p_accion = 2 THEN
+    IF p_id IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Se requiere p_id para modificar.', 'data', NULL);
+    END IF;
+
+    UPDATE cfdi.prorrateo_viatico
+    SET
+      prv_cfdi_id = COALESCE(p_prv_cfdi_id, prv_cfdi_id),
+      prv_servidor_publico = COALESCE(p_prv_servidor_publico, prv_servidor_publico),
+      prv_rfc_servidor = COALESCE(p_prv_rfc_servidor, prv_rfc_servidor),
+      prv_unidad_administrativa = COALESCE(p_prv_unidad_administrativa, prv_unidad_administrativa),
+      prv_numero_oficio_comision = COALESCE(p_prv_numero_oficio_comision, prv_numero_oficio_comision),
+      prv_importe_asignado = COALESCE(p_prv_importe_asignado, prv_importe_asignado),
+      prv_porcentaje = COALESCE(p_prv_porcentaje, prv_porcentaje),
+      prv_observaciones = COALESCE(p_prv_observaciones, prv_observaciones),
+      usuario_m = p_usuario,
+      fecha_m   = clock_timestamp()
+    WHERE prv_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para modificar.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Registro actualizado correctamente.', 'data', jsonb_build_object('id', p_id));
+
+  -- 3. BAJA LÓGICA (p_accion = 3) — Prohibido DELETE físico
+  ELSIF p_accion = 3 THEN
+    UPDATE cfdi.prorrateo_viatico
+    SET estatus_registro = 0, usuario_m = p_usuario, fecha_m = clock_timestamp()
+    WHERE prv_id = p_id AND estatus_registro = 1;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro activo no encontrado para baja lógica.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Baja lógica aplicada correctamente.', 'data', jsonb_build_object('id', p_id));
+  END IF;
+
+  RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Acción no reconocida (use 1=Alta, 2=Cambio, 3=Baja).', 'data', NULL);
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+    
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Módulo NestJS: <code>prorrateos.module.ts</code>, <code>prorrateos.controller.ts</code>, <code>prorrateos.service.ts</code> y <code>dto/crear-prorrateos.dto.ts</code> + <code>dto/actualizar-prorrateos.dto.ts</code>. Traducción HTTP oficial DOC-03/04: <code>cod_resultado = 0 → 200/201</code>, <code>-1 → 400/422</code>, <code>-2 → 500</code>.</p>
+    <p style="font-size:12px; color:var(--pjev-texto); background:#f5f0e8; border:1px solid var(--pjev-borde); border-radius:6px; padding:8px 12px;"><strong>Contrato DTO 1:1 con Modelo y SP (<code>CrearCfdiProrrateoViaticoDto</code>):</strong> <code>prv_cfdi_id</code>, <code>prv_servidor_publico</code>, <code>prv_rfc_servidor</code>, <code>prv_unidad_administrativa</code>, <code>prv_numero_oficio_comision</code>, <code>prv_importe_asignado</code>, <code>prv_porcentaje</code>, <code>prv_observaciones</code>.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Body / Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/prorrateos</code></td><td><code>?busqueda=&pagina=1&limite=50</code></td><td>Invoca <code>cfdi.fn_leer_prorrateo_viatico(p_id = NULL)</code> — Listado paginado.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/prorrateos/nuevo</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_leer_prorrateo_viatico(p_id = -1)</code> — Objeto inicial con todos los campos del modelo.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/prorrateos/:id</code></td><td><code>Param :id</code></td><td>Invoca <code>cfdi.fn_leer_prorrateo_viatico(p_id = :id)</code> — Detalle de un registro.</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/prorrateos</code></td><td><code>CrearCfdiProrrateoViaticoDto (8 campos)</code></td><td>Invoca <code>cfdi.fn_abc_prorrateo_viatico(p_accion = 1, ...)</code> — Alta validada con todos los campos del modelo.</td></tr><tr><td><span class="method put">PUT</span></td><td><code>/api/v1/cfdi/prorrateos/:id</code></td><td><code>ActualizarCfdiProrrateoViaticoDto (8 campos)</code></td><td>Invoca <code>cfdi.fn_abc_prorrateo_viatico(p_accion = 2, ...)</code> — Cambio de atributos.</td></tr><tr><td><span class="method delete">DELETE</span></td><td><code>/api/v1/cfdi/prorrateos/:id</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_abc_prorrateo_viatico(p_accion = 3, p_id = :id)</code> — Baja lógica (<code>estatus_registro = 0</code>).</td></tr><tr><td><span class="method put">PUT</span></td><td><code>/api/v1/cfdi/comprobantes/:id/prorrateo</code></td><td><code>GuardarProrrateoViaticoDto</code></td><td>Endpoint vigente para guardar lote completo de distribución por CFDI.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MÓDULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI)</div>
+    <ul>
+      <li><strong>Lectura y Filtrado:</strong> <code>SiafPageHeader</code> + <code>SiafGridToolbar</code> + <code>SiafDataGrid</code> con ordenamiento, paginación server-side y estado vacío estándar (<code>FB-08</code>).</li>
+      <li><strong>Escritura (ABC):</strong> <code>SiafModal</code> (Alta/Cambio) con <code>SiafFormGroup</code>, <code>SiafInput</code>/<code>SiafSelect</code>, botones <code>SiafButton</code> (<code>primary</code> / <code>ghost</code>) y confirmación destructiva (<code>FB-06</code>) para baja lógica.</li>
+      <li><strong>Notificaciones:</strong> Toda respuesta del SP se comunica con <code>useSiafToast()</code> (<code>success</code> si <code>cod_resultado = 0</code>, <code>warning</code> si <code>-1</code>, <code>error</code> si <code>-2</code>).</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (UI / WIREFRAMES PJEV-UI) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Normativa PJEV-UI)</div>
+    <div class="wireframe-tabs">
+      <button class="wf-tab active" onclick="showWF('p1', this)">pantalla_leer (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p2', this)">pantalla_leer (Ejemplos)</button>
+      <button class="wf-tab" onclick="showWF('p3', this)">pantalla_abc (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p4', this)">pantalla_abc (Ejemplos)</button>
+    </div>
+
+    <div id="wf-p1" class="wf-panel active">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Variables (cfdi.prorrateo_viatico)</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Prorrateo de Viáticos Compartidos</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">SERVIDOR PÚBLICO</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">OFICIO COMISIÓN</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">IMPORTE ASIGNADO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">PORCENTAJE</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">OBSERVACIONES</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">{prv_servidor_publico}</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{prv_numero_oficio_comision}</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{prv_importe_asignado}</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{prv_porcentaje}</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">{prv_observaciones}</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p2" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafDataGrid — Datos de Ejemplo PJEV</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 210" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="210" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="760" height="40" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="39" font-size="15" font-weight="bold" fill="#183125">Prorrateo de Viáticos Compartidos</text>
+  <rect x="655" y="22" width="112" height="24" rx="5" fill="#183125"/>
+  <text x="711" y="38" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">+ Nuevo / Acción</text>
+  <rect x="20" y="64" width="760" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="84" font-size="11" fill="#5A5A5A">SiafGridToolbar · Buscar / Filtrar por ejercicio y estatus...</text>
+  <rect x="20" y="102" width="760" height="86" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="102" width="760" height="30" rx="6" fill="#1B3A2D"/>
+  <text x="30" y="122" font-size="10" font-weight="bold" fill="#ffffff">SERVIDOR PÚBLICO</text><text x="175" y="122" font-size="10" font-weight="bold" fill="#ffffff">OFICIO COMISIÓN</text><text x="340" y="122" font-size="10" font-weight="bold" fill="#ffffff">IMPORTE ASIGNADO</text><text x="515" y="122" font-size="10" font-weight="bold" fill="#ffffff">PORCENTAJE</text><text x="660" y="122" font-size="10" font-weight="bold" fill="#ffffff">OBSERVACIONES</text>
+  <text x="30" y="156" font-size="11" fill="#183125" font-weight="bold">Lic. Juan Pérez Ruiz</text><text x="175" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">OFC-2026-0891</text><text x="340" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">$1,850.00</text><text x="515" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">50.00%</text><text x="660" y="156" font-size="11" fill="#1A1A1A" font-weight="normal">Buena por $1,850.00</text>
+  <line x1="20" y1="170" x2="780" y2="170" stroke="#D4C9B5"/>
+  <text x="34" y="183" font-size="10" fill="#5A5A5A">SiafDataGrid · Paginación server-side · Tokens --pjev-*</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p3" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Formulario ABC (Variables · 1:1 con Modelo)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 418" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="418" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="386" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Prorrateo de Viáticos Compartidos (Variables)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Cfdi Id *</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#5A5A5A">{@p_prv_cfdi_id}</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Servidor Público *</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#5A5A5A">{@p_prv_servidor_publico}</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">RFC Servidor</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#5A5A5A">{@p_prv_rfc_servidor}</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Unidad Administrativa</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#5A5A5A">{@p_prv_unidad_administrativa}</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Oficio de Comisión *</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#5A5A5A">{@p_prv_numero_oficio_comision}</text>
+      <text x="410" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Importe Asignado *</text>
+      <rect x="410" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="240" font-size="11" fill="#5A5A5A">{@p_prv_importe_asignado}</text>
+      <text x="40" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Porcentaje *</text>
+      <rect x="40" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="308" font-size="11" fill="#5A5A5A">{@p_prv_porcentaje}</text>
+      <text x="410" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Observaciones</text>
+      <rect x="410" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="308" font-size="11" fill="#5A5A5A">{@p_prv_observaciones}</text>
+  <line x1="40" y1="354" x2="760" y2="354" stroke="#D4C9B5"/>
+  <rect x="530" y="366" width="105" height="28" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="582" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#5A5A5A">Cancelar</text>
+  <rect x="645" y="366" width="115" height="28" rx="6" fill="#183125"/>
+  <text x="702" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Guardar (ABC)</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p4" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Formulario ABC (Ejemplos · 1:1 con Modelo)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 418" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="418" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="386" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Prorrateo de Viáticos Compartidos (Ejemplos)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Cfdi Id *</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#183125">1024</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Servidor Público *</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#183125">Lic. Juan Pérez Ruiz</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">RFC Servidor</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#183125">PERJ840215AB1</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Unidad Administrativa</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#183125">Valor institucional PJEV</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Oficio de Comisión *</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#183125">OFC-2026-0891</text>
+      <text x="410" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Importe Asignado *</text>
+      <rect x="410" y="220" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="240" font-size="11" fill="#183125">1850.00</text>
+      <text x="40" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Porcentaje *</text>
+      <rect x="40" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="50" y="308" font-size="11" fill="#183125">15000.00</text>
+      <text x="410" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Observaciones</text>
+      <rect x="410" y="288" width="350" height="32" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <text x="420" y="308" font-size="11" fill="#183125">Valor institucional PJEV</text>
+  <line x1="40" y1="354" x2="760" y2="354" stroke="#D4C9B5"/>
+  <rect x="530" y="366" width="105" height="28" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="582" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#5A5A5A">Cancelar</text>
+  <rect x="645" y="366" width="115" height="28" rx="6" fill="#183125"/>
+  <text x="702" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Guardar (ABC)</text>
+</svg></div></div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRÍTICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-VIA-01</code></td><td>SUM(importe_asignado) <= monto_neto_cfdi + 0.01 bloqueando el CFDI FOR UPDATE.</td><td>Impide sobre-comprobar una factura.</td><td>PostgreSQL + Backend</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACIÓN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración (Impacto Transversal y Minería de Procesos)</div>
+    <p>Se vincula con comprobaciones de viáticos en el SIAF conservando un único XML en la bóveda. Toda operación de escritura registra evento en <code>auditoria.bitacora_auditoria</code> con tabla, ID, acción, valores JSON anterior/nuevo, <code>usuario_c</code> y fecha <code>TIMESTAMPTZ</code>.</p>
+  </div>
+
+  <!-- 11. AFECTACIÓN CONTABLE (CONAC) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Aplica</th><th>Descripción Contable</th></tr></thead>
+        <tbody><tr><td><strong>NO</strong></td><td>Control documental de distribución del comprobante.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 12. HISTORIAL DE CAMBIOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">12</span> Historial de Cambios</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Fecha</th><th>Versión</th><th>Descripción del Cambio</th><th>Autor</th></tr></thead>
+        <tbody>
+          <tr><td>28/11/2026</td><td>1.1</td><td>Alineación estricta a DOC-02 (nomenclatura prefijada + 5 columnas de auditoría), DOC-03 (fn_leer/fn_abc con SQL completo), DOC-04 (6 rutas REST) y UI_PJEV (4 wireframes SVG).</td><td>Arquitectura SIAF-PJEV</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANEXOS DE IMPRESIÓN OBLIGATORIOS (DOC-08) -->
+  <div id="module-flowchart" style="display:none;">
+    <h3>Anexo 1 · Diagrama Interfuncional — 07.4.5 Prorrateo de Viáticos Compartidos</h3>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 140" width="100%">
+      <rect x="10" y="10" width="740" height="120" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <rect x="30" y="45" width="190" height="48" rx="6" fill="#F5F0E8" stroke="#183125"/><text x="125" y="73" text-anchor="middle" font-size="11" fill="#183125">1. UI PJEV-UI (/cfdi_pjev/tesoreria/prorrateo-viaticos)</text>
+      <rect x="275" y="45" width="200" height="48" rx="6" fill="#e6f4ec" stroke="#183125"/><text x="375" y="73" text-anchor="middle" font-size="11" fill="#183125">2. REST (/api/v1/cfdi/prorrateos)</text>
+      <rect x="530" y="45" width="200" height="48" rx="6" fill="#fef6e4" stroke="#DEAC50"/><text x="630" y="73" text-anchor="middle" font-size="11" fill="#183125">3. SP (cfdi.fn_leer_prorrateo_viatico / ABC)</text>
+    </svg>
+  </div>
+  <div id="module-process-table" style="display:none;">
+    <h3>Anexo 2 · Flujograma de Procesos y Descripción — 07.4.5</h3>
+    <table class="props-table">
+      <thead><tr><th>Paso</th><th>Capa</th><th>Actividad</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Frontend (PJEV-UI)</td><td>Captura filtros o formulario en <code>/cfdi_pjev/tesoreria/prorrateo-viaticos</code> usando tokens <code>--pjev-*</code>.</td></tr>
+        <tr><td>2</td><td>Backend (NestJS)</td><td>Valida JWT, permisos y DTOs; invoca <code>$queryRaw</code> hacia PostgreSQL y traduce <code>cod_resultado</code> a HTTP.</td></tr>
+        <tr><td>3</td><td>PostgreSQL</td><td>Ejecuta <code>cfdi.fn_leer_prorrateo_viatico</code> / <code>cfdi.fn_abc_prorrateo_viatico</code> sobre <code>cfdi.prorrateo_viatico</code> con auditoría y baja lógica.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function showWF(id, btn) {
+    document.querySelectorAll('.wf-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.wf-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('wf-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+  function showSP(id, btn) {
+    document.querySelectorAll('.sp-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.sp-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('sp-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

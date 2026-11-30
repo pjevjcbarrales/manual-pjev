@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07.1.3 Padrón EFOS (Art. 69-B del CFF) — Manual Dev SIAF-PJEV</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+  body { padding: 36px 44px 80px; background: var(--pjev-crema); }
+  .code-wrap { background: var(--code-bg, #111c11); color: var(--code-text, #a8d8a8); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; margin-bottom: 16px; }
+  .code-wrap pre { margin: 0; }
+  .method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); }
+  .method.get { background: #e8f5e9; color: #1b5e20; }
+  .method.post { background: #e3f2fd; color: #0d47a1; }
+  .method.put { background: #fff3e0; color: #e65100; }
+  .method.delete { background: #fdecea; color: #991b1b; }
+  .wireframe-tabs, .sp-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--pjev-borde); padding-bottom: 8px; }
+  .wf-tab, .sp-tab { padding: 6px 14px; font-size: 11.5px; font-weight: 600; border-radius: 5px; border: 1px solid var(--pjev-borde); background: var(--pjev-blanco); cursor: pointer; color: var(--pjev-texto-muted); }
+  .wf-tab.active, .sp-tab.active { background: var(--pjev-verde-oscuro); color: #fff; border-color: var(--pjev-verde-oscuro); }
+  .wf-panel, .sp-panel { display: none; }
+  .wf-panel.active, .sp-panel.active { display: block; }
+  .wf-box { border: 1px solid var(--pjev-borde); border-radius: 8px; overflow: hidden; background: var(--pjev-blanco); margin-bottom: 14px; }
+  .wf-bar { background: var(--pjev-blanco); border-bottom: 1px solid var(--pjev-borde); padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--pjev-verde-oscuro); text-transform: uppercase; }
+  .wf-svg-area { background: #f9f9f9; padding: 14px; overflow-x: auto; }
+  .table-wrapper { overflow: auto; max-inline-size: 100%; border-radius: 6px; margin-bottom: 14px; }
+  .table-wrapper table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  .mod-header-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mod-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #e6f4ec; color: #165b36; border: 1px solid #a9dec0; }
+</style>
+</head>
+<body>
+<div class="doc-main-inner">
+  <div class="elem-breadcrumb">
+    <a href="07.0.2-panel-principal.html">07 · Repositorio CFDI</a> ›
+    <span>07.1 · Identidad</span> ›
+    <span>07.1.3 Padrón EFOS (Art. 69-B del CFF)</span>
+  </div>
+
+  <div class="elem-header" style="display:flex; align-items:center; gap:14px;">
+    <img src="../identidad/subsistemas/catalogos.svg" width="52" height="52" alt="Padrón EFOS (Art. 69-B del CFF)" />
+    <div>
+      <div class="elem-id">07.1.3 · DOC-08 Estricto</div>
+      <h1 class="elem-title">Padrón EFOS (Art. 69-B del CFF)</h1>
+      <p class="elem-desc">Catálogo local sincronizado del Listado_Completo_69-B.csv del SAT con cruce masivo automático contra la Bóveda CFDI.</p>
+      <div class="mod-header-badges">
+        <span class="mod-badge">Modo B — por desarrollar</span>
+        <span class="mod-badge">Ruta Front: /cfdi_pjev/identidad/padron-efos</span>
+        <span class="mod-badge">API: /api/v1/cfdi/efos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. DESCRIPCIÓN GENERAL -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">1</span> Descripción General</div>
+    <p>Consulta el padrón oficial del SAT de Empresas que Facturan Operaciones Simuladas (EFOS) con sus 4 estatus (PRESUNTO, DEFINITIVO, DESVIRTUADO, SENTENCIA_FAVORABLE). Por ser un padrón oficial del SAT, es estrictamente de SOLO CONSULTA (prohibido guardar, editar o borrar registros manualmente; únicamente se actualiza mediante la sincronización del CSV oficial del SAT). El grid de lectura integra un semáforo de afectación interna que cruza contra la Bóveda CFDI y los vínculos de pago SIAF: coloca siempre HASTA ARRIBA a las empresas con facturas en nuestro repositorio y muestra un link directo indicando qué facturas son y si ya están relacionadas con una solicitud de pago.</p>
+  </div>
+
+  <!-- 2. MARCO NORMATIVO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">2</span> Marco Normativo</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Norma</th><th>Artículo / Punto</th><th>Obligación que genera</th></tr></thead>
+        <tbody>
+          <tr><td>Código Fiscal de la Federación (CFF)</td><td>Art. 69-B</td><td>Los comprobantes de contribuyentes definitivos no producen efectos fiscales. El listado es emitido exclusivamente por el SAT.</td></tr><tr><td>Código Fiscal de la Federación (CFF)</td><td>Art. 32-D</td><td>Prohibición expresa al Poder Judicial de contratar o pagar a proveedores incluidos en el 69-B.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. ROLES QUE INTERVIENEN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">3</span> Roles que intervienen</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Rol</th><th>Acción permitida</th><th>Restricción</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Superadministrador / Admin Fiscal (Niveles 1 y 2)</strong></td><td>Importar/sincronizar el Listado_Completo_69-B.csv oficial del SAT, consultar semáforo y revisar facturas relacionadas con pago.</td><td>Solo consulta sobre registros individuales; prohibido crear, editar o eliminar contribuyentes EFOS manualmente.</td></tr><tr><td><strong>Tesorería / Auditor (Niveles 3 y 4)</strong></td><td>Consulta del padrón ordenado por semáforo de afectación y acceso al link de facturas vinculadas a solicitudes de pago.</td><td>Solo lectura.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. MODELO DE DATOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">4</span> Modelo de Datos (<code>cfdi.padron_efos_69b</code> · Prisma: <code>CfdiPadronEfos69b</code>)</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Tabla nueva bajo nomenclatura estricta DOC-02: todas las columnas de negocio llevan prefijo efos_ más las 5 columnas de auditoría.</p>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Restricción / Default</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><code>efos_id</code> <span class="badge-req">REQ</span></td><td><code>BIGINT PK</code></td><td><code>BIGSERIAL PRIMARY KEY</code></td><td>Identificador único del registro 69-B.</td></tr><tr><td><code>efos_rfc</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(13)</code></td><td><code>NOT NULL UNIQUE</code></td><td>RFC del contribuyente en mayúsculas.</td></tr><tr><td><code>efos_nombre</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(350)</code></td><td><code>NOT NULL</code></td><td>Nombre o razón social publicada por el SAT.</td></tr><tr><td><code>efos_situacion</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(25)</code></td><td><code>NOT NULL CHECK (efos_situacion IN ('PRESUNTO','DESVIRTUADO','DEFINITIVO','SENTENCIA_FAVORABLE'))</code></td><td>Situación jurídica vigente ante el Art. 69-B.</td></tr><tr><td><code>efos_oficio_presuncion</code></td><td><code>VARCHAR(120)</code></td><td><code>NULL</code></td><td>Número y fecha de oficio de presunción SAT.</td></tr><tr><td><code>efos_fecha_pub_pres_sat</code></td><td><code>DATE</code></td><td><code>NULL</code></td><td>Fecha de publicación de presunción en portal SAT.</td></tr><tr><td><code>efos_oficio_definitivo</code></td><td><code>VARCHAR(120)</code></td><td><code>NULL</code></td><td>Número y fecha de oficio definitivo SAT.</td></tr><tr><td><code>efos_fecha_pub_def_dof</code></td><td><code>DATE</code></td><td><code>NULL</code></td><td>Fecha de publicación definitiva en el DOF.</td></tr><tr><td><code>efos_fecha_sincronizacion</code> <span class="badge-req">REQ</span></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL DEFAULT clock_timestamp()</code></td><td>Última fecha de sincronización desde el archivo CSV oficial.</td></tr><tr><td><code>estatus_registro</code> <span class="badge-req">REQ</span></td><td><code>SMALLINT</code></td><td><code>DEFAULT 1 CHECK (estatus_registro IN (0, 1))</code></td><td>Vigencia del registro: 1 = Activo, 0 = Baja lógica (soft-delete obligatorio DOC-02).</td></tr><tr><td><code>usuario_c</code> <span class="badge-req">REQ</span></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>Login del usuario autenticado que creó el registro.</td></tr><tr><td><code>fecha_c</code> <span class="badge-req">REQ</span></td><td><code>TIMESTAMPTZ</code></td><td><code>NOT NULL DEFAULT clock_timestamp()</code></td><td>Fecha y hora exacta de creación con zona horaria.</td></tr><tr><td><code>usuario_m</code></td><td><code>VARCHAR(20)</code></td><td><code>NULL</code></td><td>Login del usuario autenticado que realizó la última modificación.</td></tr><tr><td><code>fecha_m</code></td><td><code>TIMESTAMPTZ</code></td><td><code>NULL</code></td><td>Fecha y hora exacta de la última modificación o baja lógica.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    
+  </div>
+
+  <!-- 5. STORED PROCEDURES (DOC-03) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">5</span> Stored Procedures (SPs) y Triggers — Estándar DOC-03</div>
+    <div class="sp-tabs">
+      <button class="sp-tab active" onclick="showSP('leer', this)">5.1 LEER (cfdi.fn_leer_padron_efos)</button>
+      <button class="sp-tab" onclick="showSP('abc', this)">5.2 ABC (No aplica (padrón oficial del SAT de solo consulta; se actualiza únicamente por sincronización CSV oficial))</button>
+    </div>
+
+    <div id="sp-leer" class="sp-panel active">
+      <div class="table-wrapper">
+        <table class="props-table">
+          <thead><tr><th>Parámetro (IN)</th><th>Tipo</th><th>Comportamiento obligatorio (DOC-03)</th></tr></thead>
+          <tbody>
+            <tr><td><code>p_id</code></td><td><code>BIGINT</code></td><td><code>IS NULL</code> = Listado paginado · <code>&gt; 0</code> = Detalle único · <code>&lt; 0</code> = Objeto nuevo con todos los campos del modelo.</td></tr>
+            <tr><td><code>p_busqueda</code></td><td><code>VARCHAR</code></td><td>Filtro opcional de texto libre (ILIKE).</td></tr>
+            <tr><td><code>p_situacion</code></td><td><code>VARCHAR(25)</code></td><td>Filtro por situación 69-B: PRESUNTO, DEFINITIVO, DESVIRTUADO, SENTENCIA_FAVORABLE.</td></tr><tr><td><code>p_solo_con_facturas</code></td><td><code>SMALLINT</code></td><td>1 = Mostrar únicamente empresas EFOS que tienen facturas en nuestra bóveda.</td></tr>
+            <tr><td><code>p_pagina / p_limite</code></td><td><code>INT</code></td><td>Paginación server-side (default página 1, límite 50).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap"><pre>CREATE OR REPLACE FUNCTION cfdi.fn_leer_padron_efos(
+  p_id                   BIGINT DEFAULT NULL,
+  p_busqueda             VARCHAR DEFAULT NULL,
+  p_situacion            VARCHAR(25) DEFAULT NULL,
+  p_solo_con_facturas    SMALLINT DEFAULT NULL,
+  p_pagina               INT DEFAULT 1,
+  p_limite               INT DEFAULT 50
+) RETURNS jsonb
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_data  jsonb;
+  v_total INT := 0;
+BEGIN
+  -- 1. OBJETO NUEVO (p_id &lt; 0) — 100% alineado con los campos de cfdi.padron_efos_69b
+  IF p_id IS NOT NULL AND p_id &lt; 0 THEN
+    RETURN jsonb_build_object(
+      'cod_resultado', 0,
+      'msg_resultado', 'Objeto inicial generado.',
+      'data', jsonb_build_object(
+      'efos_id', 0,
+      'efos_rfc', '',
+      'efos_nombre', '',
+      'efos_situacion', '',
+      'efos_oficio_presuncion', '',
+      'efos_fecha_pub_pres_sat', NULL,
+      'efos_oficio_definitivo', '',
+      'efos_fecha_pub_def_dof', NULL,
+      'efos_fecha_sincronizacion', NULL,
+      'estatus_registro', 1
+      )
+    );
+  END IF;
+
+  -- 2. DETALLE (p_id &gt; 0) — Incluye cruce de facturas en bóveda y estatus de solicitud de pago
+  IF p_id IS NOT NULL AND p_id &gt; 0 THEN
+    SELECT to_jsonb(e) || jsonb_build_object(
+      'efos_facturas_detalle', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'cfd_id', c.cfd_id,
+          'cfd_uuid', c.cfd_uuid,
+          'cfd_fecha_emision', c.cfd_fecha_emision,
+          'cfd_total', c.cfd_total,
+          'cfd_estatus_siaf', c.cfd_estatus_siaf,
+          'tiene_solicitud_pago', (c.cfd_estatus_siaf = 2 OR v.vin_id IS NOT NULL),
+          'vin_folio_siaf', v.vin_folio_siaf
+        ))
+        FROM cfdi.comprobante c
+        LEFT JOIN cfdi.comprobante_vinculo v
+          ON v.vin_cfdi_id = c.cfd_id AND v.estatus_registro = 1
+        WHERE c.cfd_rfc_emisor = e.efos_rfc AND c.estatus_registro = 1
+      ), '[]'::jsonb)
+    ) INTO v_data
+    FROM cfdi.padron_efos_69b e
+    WHERE e.efos_id = p_id AND e.estatus_registro = 1;
+
+    IF v_data IS NULL THEN
+      RETURN jsonb_build_object('cod_resultado', -1, 'msg_resultado', 'Registro EFOS no encontrado.', 'data', NULL);
+    END IF;
+    RETURN jsonb_build_object('cod_resultado', 0, 'msg_resultado', 'Detalle consultado correctamente.', 'data', v_data);
+  END IF;
+
+  -- 3. LISTADO PAGINADO CON SEMÁFORO Y PRIORIDAD HASTA ARRIBA (p_id IS NULL)
+  WITH agg AS (
+    SELECT
+      c.cfd_rfc_emisor AS rfc,
+      COUNT(DISTINCT c.cfd_id)::INT AS facturas_boveda,
+      COUNT(DISTINCT CASE WHEN c.cfd_estatus_siaf = 2 OR v.vin_id IS NOT NULL THEN c.cfd_id END)::INT AS facturas_con_pago,
+      COALESCE(SUM(c.cfd_total), 0)::NUMERIC(18,2) AS monto_boveda
+    FROM cfdi.comprobante c
+    LEFT JOIN cfdi.comprobante_vinculo v
+      ON v.vin_cfdi_id = c.cfd_id AND v.estatus_registro = 1
+    WHERE c.estatus_registro = 1
+    GROUP BY c.cfd_rfc_emisor
+  )
+  SELECT COUNT(*)::INT INTO v_total
+  FROM cfdi.padron_efos_69b e
+  LEFT JOIN agg ON agg.rfc = e.efos_rfc
+  WHERE e.estatus_registro = 1
+    AND (p_busqueda IS NULL OR e.efos_rfc ILIKE '%' || p_busqueda || '%' OR e.efos_nombre ILIKE '%' || p_busqueda || '%')
+    AND (p_situacion IS NULL OR e.efos_situacion = p_situacion)
+    AND (COALESCE(p_solo_con_facturas, 0) = 0 OR COALESCE(agg.facturas_boveda, 0) &gt; 0);
+
+  WITH agg AS (
+    SELECT
+      c.cfd_rfc_emisor AS rfc,
+      COUNT(DISTINCT c.cfd_id)::INT AS facturas_boveda,
+      COUNT(DISTINCT CASE WHEN c.cfd_estatus_siaf = 2 OR v.vin_id IS NOT NULL THEN c.cfd_id END)::INT AS facturas_con_pago,
+      COALESCE(SUM(c.cfd_total), 0)::NUMERIC(18,2) AS monto_boveda
+    FROM cfdi.comprobante c
+    LEFT JOIN cfdi.comprobante_vinculo v
+      ON v.vin_cfdi_id = c.cfd_id AND v.estatus_registro = 1
+    WHERE c.estatus_registro = 1
+    GROUP BY c.cfd_rfc_emisor
+  )
+  SELECT COALESCE(jsonb_agg(to_jsonb(sub)), '[]'::jsonb) INTO v_data
+  FROM (
+    SELECT
+      e.*,
+      COALESCE(agg.facturas_boveda, 0)   AS efos_facturas_boveda,
+      COALESCE(agg.facturas_con_pago, 0) AS efos_facturas_con_pago,
+      COALESCE(agg.monto_boveda, 0.00)   AS efos_monto_boveda,
+      CASE
+        WHEN COALESCE(agg.facturas_con_pago, 0) &gt; 0 THEN 'ROJO_CON_PAGO'
+        WHEN COALESCE(agg.facturas_boveda, 0) &gt; 0   THEN 'AMBAR_EN_BOVEDA'
+        ELSE 'VERDE_SIN_FACTURAS'
+      END AS efos_semaforo
+    FROM cfdi.padron_efos_69b e
+    LEFT JOIN agg ON agg.rfc = e.efos_rfc
+    WHERE e.estatus_registro = 1
+      AND (p_busqueda IS NULL OR e.efos_rfc ILIKE '%' || p_busqueda || '%' OR e.efos_nombre ILIKE '%' || p_busqueda || '%')
+      AND (p_situacion IS NULL OR e.efos_situacion = p_situacion)
+      AND (COALESCE(p_solo_con_facturas, 0) = 0 OR COALESCE(agg.facturas_boveda, 0) &gt; 0)
+    -- PRIORIDAD OBLIGATORIA: empresas con facturas y/o solicitud de pago SIEMPRE HASTA ARRIBA
+    ORDER BY
+      (COALESCE(agg.facturas_con_pago, 0) &gt; 0) DESC,
+      (COALESCE(agg.facturas_boveda, 0) &gt; 0) DESC,
+      e.efos_situacion ASC,
+      e.efos_fecha_pub_def_dof DESC NULLS LAST,
+      e.efos_id DESC
+    LIMIT p_limite OFFSET GREATEST(0, (p_pagina - 1) * p_limite)
+  ) sub;
+
+  RETURN jsonb_build_object(
+    'cod_resultado', 0,
+    'msg_resultado', 'Padrón EFOS 69-B consultado con semáforo de afectación.',
+    'data', jsonb_build_object('registros', v_data, 'meta', jsonb_build_object('total', v_total, 'pagina', p_pagina, 'limite', p_limite))
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('cod_resultado', -2, 'msg_resultado', 'Error técnico: ' || SQLERRM, 'data', NULL);
+END;
+$$;</pre></div>
+    </div>
+
+    <div id="sp-abc" class="sp-panel">
+      
+      <div class="code-wrap"><pre>-- Módulo de consulta consolidada (solo fn_leer_*, sin escritura directa).</pre></div>
+    </div>
+    
+  </div>
+
+  <!-- 6. SERVICIOS REST (DOC-04) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">6</span> Servicios REST — Estándar DOC-04</div>
+    <p style="font-size:12.5px; color:var(--pjev-texto-muted);">Módulo NestJS: <code>efos.module.ts</code>, <code>efos.controller.ts</code>, <code>efos.service.ts</code> y <code>dto/crear-efos.dto.ts</code> + <code>dto/actualizar-efos.dto.ts</code>. Traducción HTTP oficial DOC-03/04: <code>cod_resultado = 0 → 200/201</code>, <code>-1 → 400/422</code>, <code>-2 → 500</code>.</p>
+    
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Body / Params</th><th>Descripción</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/efos</code></td><td><code>?situacion=&solo_con_facturas=&pagina=1&limite=50</code></td><td>Invoca <code>cfdi.fn_leer_padron_efos(p_id = NULL)</code> — Listado paginado.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/efos/nuevo</code></td><td><code>—</code></td><td>Invoca <code>cfdi.fn_leer_padron_efos(p_id = -1)</code> — Objeto inicial con todos los campos del modelo.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/efos/:id</code></td><td><code>Param :id</code></td><td>Invoca <code>cfdi.fn_leer_padron_efos(p_id = :id)</code> — Detalle de un registro.</td></tr><tr><td><span class="method post">POST</span></td><td><code>/api/v1/cfdi/efos/importar-csv</code></td><td><code>multipart/form-data (.csv SAT)</code></td><td>Carga masiva upsert del Listado_Completo_69-B.csv y dispara cfdi.fn_cruzar_boveda_efos.</td></tr><tr><td><span class="method get">GET</span></td><td><code>/api/v1/cfdi/efos/:rfc/facturas</code></td><td><code>Param :rfc</code></td><td>Devuelve las facturas exactas (UUID, fecha, importe, estatus SIAF) en bóveda de ese RFC EFOS e indica si ya están relacionadas con una solicitud de pago en SIAF (folio OP/trámite).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. ACCIONES DEL MÓDULO -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">7</span> Acciones del Módulo (PJEV-UI)</div>
+    <ul>
+      <li><strong>Semáforo y Ordenamiento Prioritario (<code>SiafDataGrid</code>):</strong> Toda empresa EFOS con facturas en nuestra bóveda se posiciona automáticamente <strong>hasta arriba</strong> del grid con semáforo visual: 🔴 <strong>ROJO</strong> (tiene facturas y al menos una ya está relacionada con solicitud de pago), 🟠 <strong>ÁMBAR</strong> (tiene facturas en bóveda sin solicitud de pago aún), 🟢 <strong>VERDE</strong> (0 facturas en repositorio).</li>
+      <li><strong>Link de Facturas Afectadas y Solicitud de Pago:</strong> En cada fila con facturas, la columna muestra un enlace directo (ej. <code>2 facturas · 1 con sol. pago OP-2026-0412 → Ver</code>) que invoca <code>GET /api/v1/cfdi/efos/:rfc/facturas</code> para ver qué facturas son (UUID, fecha, importe) y si ya están vinculadas a una solicitud de pago SIAF.</li>
+      <li><strong>Solo Consulta + Sincronización CSV SAT (<code>SiafModal</code>):</strong> Modal de <strong>solo lectura</strong> con los 8 campos del padrón (sin botones Nuevo/Guardar/Editar/Borrar) y botón <strong>Importar CSV SAT</strong> para sincronizar el listado oficial con cruce automático contra bóveda.</li>
+      <li><strong>Notificaciones:</strong> Toda respuesta se comunica vía <code>useSiafToast()</code> (<code>0</code> éxito, <code>-1</code> warning, <code>-2</code> error técnico).</li>
+    </ul>
+  </div>
+
+  <!-- 8. DISEÑO DE INTERFACES (UI / WIREFRAMES PJEV-UI) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">8</span> Diseño de Interfaces (UI / Wireframes — Normativa PJEV-UI)</div>
+    <div class="wireframe-tabs">
+      <button class="wf-tab active" onclick="showWF('p1', this)">pantalla_leer (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p2', this)">pantalla_leer (Ejemplos)</button>
+      <button class="wf-tab" onclick="showWF('p3', this)">Detalle Solo Consulta (Variables)</button>
+      <button class="wf-tab" onclick="showWF('p4', this)">Detalle Solo Consulta (Ejemplos)</button>
+    </div>
+
+    <div id="wf-p1" class="wf-panel active">
+      <div class="wf-box"><div class="wf-bar"><span>Padrón EFOS 69-B — Grid con Semáforo y Prioridad (Variables)</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 270" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="270" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="880" height="54" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="36" y="38" font-size="14.5" font-weight="bold" fill="#183125">Padrón EFOS Art. 69-B CFF — Semáforo de Afectación (Variables)</text>
+  <text x="36" y="56" font-size="10" fill="#5A5A5A">Ordenamiento automático: empresas con facturas en nuestra bóveda y/o solicitud de pago SIAF aparecen HASTA ARRIBA.</text>
+  <rect x="742" y="24" width="144" height="32" rx="6" fill="#183125"/>
+  <text x="814" y="44" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF">Importar CSV SAT</text>
+
+  <!-- Filtros -->
+  <rect x="20" y="76" width="880" height="38" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="99" font-size="10.5" fill="#5A5A5A">Buscar RFC / Razón social: {@p_busqueda}</text>
+  <rect x="460" y="83" width="190" height="24" rx="4" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <text x="470" y="99" font-size="10" fill="#1A1A1A">Situación: {@p_situacion}</text>
+  <rect x="660" y="83" width="226" height="24" rx="4" fill="#fdecea" stroke="#f5c2c7"/>
+  <text x="672" y="99" font-size="10" font-weight="bold" fill="#991b1b">☑ Solo con facturas en bóveda</text>
+
+  <!-- Grid -->
+  <rect x="20" y="122" width="880" height="136" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="122" width="880" height="28" rx="8" fill="#1B3A2D"/>
+  <text x="34" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">SEMÁFORO</text>
+  <text x="176" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">RFC</text>
+  <text x="278" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">CONTRIBUYENTE</text>
+  <text x="488" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">SITUACIÓN</text>
+  <text x="582" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">FACTURAS EN REPOSITORIO Y SOLICITUD DE PAGO (LINK)</text>
+  
+      <line x1="20" y1="146" x2="900" y2="146" stroke="#E8E1D5"/>
+      <circle cx="36" cy="164" r="6" fill="#dc2626"/>
+      <rect x="48" y="153" width="118" height="22" rx="11" fill="#fdecea"/>
+      <text x="107" y="167" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">{efos_semaforo}</text>
+      <text x="176" y="167" font-size="10.5" font-family="monospace" font-weight="bold" fill="#183125">{efos_rfc}</text>
+      <text x="278" y="167" font-size="10.5" font-weight="600" fill="#1A1A1A">{efos_nombre}</text>
+      <text x="488" y="167" font-size="10" font-weight="bold" fill="#183125">{efos_situacion}</text>
+      <text x="582" y="167" font-size="10" font-weight="bold" text-decoration="underline" fill="#0d47a1">{efos_facturas_boveda} ({efos_facturas_con_pago} pago) → Ver</text>
+      <line x1="20" y1="184" x2="900" y2="184" stroke="#E8E1D5"/>
+      <circle cx="36" cy="202" r="6" fill="#16a34a"/>
+      <rect x="48" y="191" width="118" height="22" rx="11" fill="#e6f4ec"/>
+      <text x="107" y="205" text-anchor="middle" font-size="9" font-weight="bold" fill="#165b36">{efos_semaforo}</text>
+      <text x="176" y="205" font-size="10.5" font-family="monospace" font-weight="bold" fill="#183125">{efos_rfc}</text>
+      <text x="278" y="205" font-size="10.5" font-weight="600" fill="#1A1A1A">{efos_nombre}</text>
+      <text x="488" y="205" font-size="10" font-weight="bold" fill="#183125">{efos_situacion}</text>
+      <text x="582" y="205" font-size="10" font-weight="normal" text-decoration="none" fill="#6b7280">0 facturas en repositorio</text>
+  <line x1="20" y1="234" x2="900" y2="234" stroke="#D4C9B5"/>
+  <text x="34" y="248" font-size="9.5" fill="#5A5A5A">Semáforo: <tspan font-weight="bold" fill="#991b1b">🔴 Con facturas y solicitud de pago</tspan> · <tspan font-weight="bold" fill="#b45309">🟠 Con facturas en bóveda (sin pago)</tspan> · <tspan font-weight="bold" fill="#165b36">🟢 Sin afectación</tspan></text>
+</svg></div></div>
+    </div>
+    <div id="wf-p2" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>Padrón EFOS 69-B — Grid con Semáforo y Link Facturas (Ejemplos)</span><span>UI_PJEV · DG-01 / DG-06</span></div><div class="wf-svg-area"><svg viewBox="0 0 920 308" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="920" height="308" fill="#F5F0E8"/>
+  <rect x="20" y="14" width="880" height="54" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="36" y="38" font-size="14.5" font-weight="bold" fill="#183125">Padrón EFOS Art. 69-B CFF — Semáforo de Afectación (Ejemplos)</text>
+  <text x="36" y="56" font-size="10" fill="#5A5A5A">Ordenamiento automático: empresas con facturas en nuestra bóveda y/o solicitud de pago SIAF aparecen HASTA ARRIBA.</text>
+  <rect x="742" y="24" width="144" height="32" rx="6" fill="#183125"/>
+  <text x="814" y="44" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF">Importar CSV SAT</text>
+
+  <!-- Filtros -->
+  <rect x="20" y="76" width="880" height="38" rx="6" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <text x="34" y="99" font-size="10.5" fill="#5A5A5A">Buscar RFC / Razón social: SIM180412AB9</text>
+  <rect x="460" y="83" width="190" height="24" rx="4" fill="#FAFAFA" stroke="#D4C9B5"/>
+  <text x="470" y="99" font-size="10" fill="#1A1A1A">Situación: Todas (69-B)</text>
+  <rect x="660" y="83" width="226" height="24" rx="4" fill="#fdecea" stroke="#f5c2c7"/>
+  <text x="672" y="99" font-size="10" font-weight="bold" fill="#991b1b">☑ Solo con facturas en bóveda</text>
+
+  <!-- Grid -->
+  <rect x="20" y="122" width="880" height="174" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="122" width="880" height="28" rx="8" fill="#1B3A2D"/>
+  <text x="34" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">SEMÁFORO</text>
+  <text x="176" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">RFC</text>
+  <text x="278" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">CONTRIBUYENTE</text>
+  <text x="488" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">SITUACIÓN</text>
+  <text x="582" y="140" font-size="10" font-weight="bold" fill="#FFFFFF">FACTURAS EN REPOSITORIO Y SOLICITUD DE PAGO (LINK)</text>
+  
+      <line x1="20" y1="146" x2="900" y2="146" stroke="#E8E1D5"/>
+      <circle cx="36" cy="164" r="6" fill="#dc2626"/>
+      <rect x="48" y="153" width="118" height="22" rx="11" fill="#fdecea"/>
+      <text x="107" y="167" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">ROJO · CON PAGO</text>
+      <text x="176" y="167" font-size="10.5" font-family="monospace" font-weight="bold" fill="#183125">SIM180412AB9</text>
+      <text x="278" y="167" font-size="10.5" font-weight="600" fill="#1A1A1A">SERVICIOS SIMULADOS SA DE CV</text>
+      <text x="488" y="167" font-size="10" font-weight="bold" fill="#183125">DEFINITIVO</text>
+      <text x="582" y="167" font-size="10" font-weight="bold" text-decoration="underline" fill="#b91c1c">2 facturas (1 con sol. pago OP-2026-0412) → Ver</text>
+      <line x1="20" y1="184" x2="900" y2="184" stroke="#E8E1D5"/>
+      <circle cx="36" cy="202" r="6" fill="#d97706"/>
+      <rect x="48" y="191" width="118" height="22" rx="11" fill="#fff3e0"/>
+      <text x="107" y="205" text-anchor="middle" font-size="9" font-weight="bold" fill="#b45309">ÁMBAR · EN BÓVEDA</text>
+      <text x="176" y="205" font-size="10.5" font-family="monospace" font-weight="bold" fill="#183125">FAC200911XY4</text>
+      <text x="278" y="205" font-size="10.5" font-weight="600" fill="#1A1A1A">FACTURADORA FANTASMA SC</text>
+      <text x="488" y="205" font-size="10" font-weight="bold" fill="#183125">PRESUNTO</text>
+      <text x="582" y="205" font-size="10" font-weight="bold" text-decoration="underline" fill="#b45309">1 factura en bóveda (sin sol. pago) → Ver</text>
+      <line x1="20" y1="222" x2="900" y2="222" stroke="#E8E1D5"/>
+      <circle cx="36" cy="240" r="6" fill="#16a34a"/>
+      <rect x="48" y="229" width="118" height="22" rx="11" fill="#e6f4ec"/>
+      <text x="107" y="243" text-anchor="middle" font-size="9" font-weight="bold" fill="#165b36">VERDE · SIN CFDIs</text>
+      <text x="176" y="243" font-size="10.5" font-family="monospace" font-weight="bold" fill="#183125">ZZZ150301KL2</text>
+      <text x="278" y="243" font-size="10.5" font-weight="600" fill="#1A1A1A">COMERCIALIZADORA DELTA SA</text>
+      <text x="488" y="243" font-size="10" font-weight="bold" fill="#183125">DEFINITIVO</text>
+      <text x="582" y="243" font-size="10" font-weight="normal" text-decoration="none" fill="#6b7280">0 facturas en repositorio</text>
+  <line x1="20" y1="272" x2="900" y2="272" stroke="#D4C9B5"/>
+  <text x="34" y="286" font-size="9.5" fill="#5A5A5A">Semáforo: <tspan font-weight="bold" fill="#991b1b">🔴 Con facturas y solicitud de pago</tspan> · <tspan font-weight="bold" fill="#b45309">🟠 Con facturas en bóveda (sin pago)</tspan> · <tspan font-weight="bold" fill="#165b36">🟢 Sin afectación</tspan></text>
+</svg></div></div>
+    </div>
+    <div id="wf-p3" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Detalle Solo Consulta (Variables)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 418" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="418" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="386" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Padrón EFOS (Art. 69-B del CFF) — Solo Consulta (Variables)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">RFC</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#5A5A5A">{efos_rfc}</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Nombre / Razón Social</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#5A5A5A">{efos_nombre}</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Situación 69-B</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#5A5A5A">{efos_situacion}</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Oficio Presunción SAT</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#5A5A5A">{efos_oficio_presuncion}</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Pub. Presunción SAT</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#5A5A5A">{efos_fecha_pub_pres_sat}</text>
+      <text x="410" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Oficio Definitivo SAT</text>
+      <rect x="410" y="220" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="240" font-size="11" fill="#5A5A5A">{efos_oficio_definitivo}</text>
+      <text x="40" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Pub. Definitivo DOF</text>
+      <rect x="40" y="288" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="308" font-size="11" fill="#5A5A5A">{efos_fecha_pub_def_dof}</text>
+      <text x="410" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Sincronización</text>
+      <rect x="410" y="288" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="308" font-size="11" fill="#5A5A5A">{efos_fecha_sincronizacion}</text>
+  <line x1="40" y1="354" x2="760" y2="354" stroke="#D4C9B5"/>
+  <rect x="655" y="366" width="105" height="28" rx="6" fill="#183125"/>
+  <text x="707" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Cerrar</text>
+</svg></div></div>
+    </div>
+    <div id="wf-p4" class="wf-panel">
+      <div class="wf-box"><div class="wf-bar"><span>SiafModal — Detalle Solo Consulta (Ejemplos)</span><span>UI_PJEV · FM-03 / FB-07</span></div><div class="wf-svg-area"><svg viewBox="0 0 800 418" width="100%" height="auto" font-family="Inter, 'Segoe UI', sans-serif">
+  <rect width="800" height="418" fill="#F5F0E8"/>
+  <rect x="20" y="16" width="760" height="386" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+  <rect x="20" y="16" width="760" height="42" rx="8" fill="#183125"/>
+  <text x="40" y="42" font-size="14" font-weight="bold" fill="#FFFFFF">SiafModal · Padrón EFOS (Art. 69-B del CFF) — Solo Consulta (Ejemplos)</text>
+  
+      <text x="40" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">RFC</text>
+      <rect x="40" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="104" font-size="11" fill="#183125">SIM180412AB9</text>
+      <text x="410" y="76" font-size="11" font-weight="bold" fill="#1A1A1A">Nombre / Razón Social</text>
+      <rect x="410" y="84" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="104" font-size="11" fill="#183125">SERVICIOS SIMULADOS SA DE CV</text>
+      <text x="40" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Situación 69-B</text>
+      <rect x="40" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="172" font-size="11" fill="#183125">DEFINITIVO</text>
+      <text x="410" y="144" font-size="11" font-weight="bold" fill="#1A1A1A">Oficio Presunción SAT</text>
+      <rect x="410" y="152" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="172" font-size="11" fill="#183125">500-05-2026-09120</text>
+      <text x="40" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Pub. Presunción SAT</text>
+      <rect x="40" y="220" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="240" font-size="11" fill="#183125">2026-06-15</text>
+      <text x="410" y="212" font-size="11" font-weight="bold" fill="#1A1A1A">Oficio Definitivo SAT</text>
+      <rect x="410" y="220" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="240" font-size="11" fill="#183125">500-05-2026-14820</text>
+      <text x="40" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Pub. Definitivo DOF</text>
+      <rect x="40" y="288" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="50" y="308" font-size="11" fill="#183125">2026-10-14</text>
+      <text x="410" y="280" font-size="11" font-weight="bold" fill="#1A1A1A">Fecha Sincronización</text>
+      <rect x="410" y="288" width="350" height="32" rx="6" fill="#F5F0E8" stroke="#D4C9B5"/>
+      <text x="420" y="308" font-size="11" fill="#183125">2026-11-28 22:00:00-06</text>
+  <line x1="40" y1="354" x2="760" y2="354" stroke="#D4C9B5"/>
+  <rect x="655" y="366" width="105" height="28" rx="6" fill="#183125"/>
+  <text x="707" y="384" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">Cerrar</text>
+</svg></div></div>
+    </div>
+  </div>
+
+  <!-- 9. REGLAS DE NEGOCIO CRÍTICAS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">9</span> Reglas de Negocio Críticas</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Código</th><th>Regla</th><th>Consecuencia</th><th>Dónde se valida</th></tr></thead>
+        <tbody>
+          <tr><td><code>RN-EFOS-01</code></td><td>Prioridad obligatoria en Grid: toda empresa EFOS con facturas en nuestra bóveda se posiciona HASTA ARRIBA (primero 🔴 con solicitud de pago, luego 🟠 con facturas sin pago, al final 🟢 sin facturas).</td><td>Visibilidad inmediata del riesgo fiscal sin buscar entre miles de registros.</td><td>PostgreSQL (fn_leer_padron_efos_69b)</td></tr><tr><td><code>RN-EFOS-02</code></td><td>Link directo de facturas afectadas: cada empresa con facturas en repositorio muestra un enlace que despliega qué facturas son (UUID, fecha, total) y si ya están relacionadas con una solicitud de pago en SIAF.</td><td>Permite detener pagos o iniciar aclaración en menos de 1 clic.</td><td>Backend (/efos/:rfc/facturas) + PJEV-UI</td></tr><tr><td><code>RN-EFOS-03</code></td><td>Todo emisor en PRESUNTO o DEFINITIVO bloquea pago automático en Semáforo Pre-Pago y API SIAF.</td><td>Cumplimiento estricto Arts. 32-D y 69-B CFF.</td><td>PostgreSQL (fn_cruzar_boveda_efos)</td></tr><tr><td><code>RN-EFOS-04</code></td><td>Solo consulta sobre registros individuales: no existen endpoints POST/PUT/DELETE manuales ni botón Nuevo/Guardar; la tabla únicamente se sincroniza desde el Listado_Completo_69-B.csv oficial del SAT.</td><td>Preserva la integridad legal del padrón oficial del SAT ante auditoría.</td><td>PostgreSQL + NestJS + PJEV-UI</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 10. FLUJOS DE INTEGRACIÓN -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">10</span> Flujos de Integración (Impacto Transversal y Minería de Procesos)</div>
+    <p>Cruza directamente contra cfdi.comprobante (07.2.1 Bóveda) y cfdi.comprobante_vinculo (07.3.3 API SIAF) para el semáforo y link de facturas con solicitud de pago; alimenta 07.4.2 Semáforo Pre-Pago. Toda operación de escritura registra evento en <code>auditoria.bitacora_auditoria</code> con tabla, ID, acción, valores JSON anterior/nuevo, <code>usuario_c</code> y fecha <code>TIMESTAMPTZ</code>.</p>
+  </div>
+
+  <!-- 11. AFECTACIÓN CONTABLE (CONAC) -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">11</span> Afectación Contable (Reglas CONAC)</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Aplica</th><th>Descripción Contable</th></tr></thead>
+        <tbody><tr><td><strong>NO</strong></td><td>Padrón preventivo de fiscalización; bloquea devengados y pagos en SIAF.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 12. HISTORIAL DE CAMBIOS -->
+  <div class="doc-section">
+    <div class="section-title"><span class="section-num">12</span> Historial de Cambios</div>
+    <div class="table-wrapper">
+      <table class="props-table">
+        <thead><tr><th>Fecha</th><th>Versión</th><th>Descripción del Cambio</th><th>Autor</th></tr></thead>
+        <tbody>
+          <tr><td>28/11/2026</td><td>1.1</td><td>Alineación estricta a DOC-02 (nomenclatura prefijada + 5 columnas de auditoría), DOC-03 (fn_leer/fn_abc con SQL completo), DOC-04 (6 rutas REST) y UI_PJEV (4 wireframes SVG).</td><td>Arquitectura SIAF-PJEV</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANEXOS DE IMPRESIÓN OBLIGATORIOS (DOC-08) -->
+  <div id="module-flowchart" style="display:none;">
+    <h3>Anexo 1 · Diagrama Interfuncional — 07.1.3 Padrón EFOS (Art. 69-B del CFF)</h3>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 140" width="100%">
+      <rect x="10" y="10" width="740" height="120" rx="8" fill="#FFFFFF" stroke="#D4C9B5"/>
+      <rect x="30" y="45" width="190" height="48" rx="6" fill="#F5F0E8" stroke="#183125"/><text x="125" y="73" text-anchor="middle" font-size="11" fill="#183125">1. UI PJEV-UI (/cfdi_pjev/identidad/padron-efos)</text>
+      <rect x="275" y="45" width="200" height="48" rx="6" fill="#e6f4ec" stroke="#183125"/><text x="375" y="73" text-anchor="middle" font-size="11" fill="#183125">2. REST (/api/v1/cfdi/efos)</text>
+      <rect x="530" y="45" width="200" height="48" rx="6" fill="#fef6e4" stroke="#DEAC50"/><text x="630" y="73" text-anchor="middle" font-size="11" fill="#183125">3. SP (cfdi.fn_leer_padron_efos / ABC)</text>
+    </svg>
+  </div>
+  <div id="module-process-table" style="display:none;">
+    <h3>Anexo 2 · Flujograma de Procesos y Descripción — 07.1.3</h3>
+    <table class="props-table">
+      <thead><tr><th>Paso</th><th>Capa</th><th>Actividad</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Frontend (PJEV-UI)</td><td>Captura filtros o formulario en <code>/cfdi_pjev/identidad/padron-efos</code> usando tokens <code>--pjev-*</code>.</td></tr>
+        <tr><td>2</td><td>Backend (NestJS)</td><td>Valida JWT, permisos y DTOs; invoca <code>$queryRaw</code> hacia PostgreSQL y traduce <code>cod_resultado</code> a HTTP.</td></tr>
+        <tr><td>3</td><td>PostgreSQL</td><td>Ejecuta <code>cfdi.fn_leer_padron_efos</code> / <code>No aplica (padrón oficial del SAT de solo consulta; se actualiza únicamente por sincronización CSV oficial)</code> sobre <code>cfdi.padron_efos_69b</code> con auditoría y baja lógica.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function showWF(id, btn) {
+    document.querySelectorAll('.wf-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.wf-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('wf-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+  function showSP(id, btn) {
+    document.querySelectorAll('.sp-panel').forEach((p) => p.classList.remove('active'));
+    document.querySelectorAll('.sp-tab').forEach((b) => b.classList.remove('active'));
+    document.getElementById('sp-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
